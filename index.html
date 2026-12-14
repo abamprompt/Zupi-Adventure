@@ -2732,32 +2732,48 @@ function drawZupi(c, x, y, o) {
     blob((hipX + kx) / 2, (hy + ky) / 2, L * 0.5 + 5.2, far ? 6.4 : 7.2, far ? "#7036c4" : purple((hipX + kx) / 2 - 2, (hy + ky) / 2 - 2, 9), 3.8, tA);
     if (!far) { ellipse(c, (hipX + kx) / 2 - 1.5, (hy + ky) / 2 - 3, 3.4, 1.8, "rgba(255,255,255,.3)", tA); spot((hipX + kx) / 2 + 1.5, (hy + ky) / 2 + 1.5, 1.6); }
   };
-  const arm = (sx, sy, a1, bend, far) => {
-    const ex = sx + Math.sin(a1) * 8, ey = sy + Math.cos(a1) * 8;
-    const a2 = a1 + bend, hx = ex + Math.sin(a2) * 7.4, hy = ey + Math.cos(a2) * 7.4;
-    c.strokeStyle = D; c.lineWidth = 12; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.lineTo(hx, hy); c.stroke();
-    c.strokeStyle = far ? "#8646d6" : "#a466f0"; c.lineWidth = 8; c.stroke();
-    if (!far) { c.strokeStyle = "rgba(255,255,255,.3)"; c.lineWidth = 2; c.beginPath(); c.moveTo(sx, sy - 2); c.lineTo(ex, ey - 2); c.stroke(); }
-    blob(hx, hy, 5.6, 5.1, far ? "#7c40cc" : purple(hx - 1, hy - 1.5, 6), 2.8, a2);       // round fist
-    c.strokeStyle = "rgba(63,26,117,.6)"; c.lineWidth = 1.1;
-    const fx = Math.sin(a2), fy = Math.cos(a2);
-    for (const k of [-1.8, 1.8]) { c.beginPath(); c.moveTo(hx + fx * 1.5 - fy * k, hy + fy * 1.5 + fx * k); c.lineTo(hx + fx * 4.3 - fy * k * 0.8, hy + fy * 4.3 + fx * k * 0.8); c.stroke(); }
+  // Side view: ONE arm is seen. Its shoulder sits on the upper side of the body (under the head),
+  // it hangs at his side and swings from the shoulder. The other arm stays hidden behind the body.
+  const arm = (sx, sy, a1, bend) => {
+    const L1 = 5.8, L2 = 4.8;
+    const ex = sx + Math.sin(a1) * L1, ey = sy + Math.cos(a1) * L1;
+    const a2 = a1 + bend, hx = ex + Math.sin(a2) * L2, hy = ey + Math.cos(a2) * L2;
+    const ux = Math.sin(a2), uy = Math.cos(a2), px = Math.cos(a2), py = -Math.sin(a2);
+    const cx = hx + ux * 1.8, cy = hy + uy * 1.8;
+    // soft contact shadow on the body/thigh, so the arm reads as separate from the belly
+    ellipse(c, (sx + cx) / 2 - 1.5, (sy + cy) / 2 + 2.5, 6.5, 9, "rgba(58,20,120,.24)", -a1 * 0.8);
+    ellipse(c, cx + 0.5, cy + 3.2, 5.2, 2.4, "rgba(58,20,120,.22)");
+    // chubby limb: outline, then fill, then a rounded shoulder (deltoid) on the side of the body
+    c.strokeStyle = D; c.lineWidth = 15; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.lineTo(hx, hy); c.stroke();
+    blob(sx, sy + 0.5, 7, 7.4, purple(sx - 1, sy - 1, 8), 3.6);
+    c.strokeStyle = "#a062ee"; c.lineWidth = 10.6; c.beginPath(); c.moveTo(sx, sy + 2); c.lineTo(ex, ey); c.lineTo(hx, hy); c.stroke();
+    ellipse(c, sx - 2, sy - 1, 3, 2.2, "rgba(255,255,255,.35)", -0.4);
+    c.strokeStyle = "rgba(255,255,255,.36)"; c.lineWidth = 2;               // rim light down the front of the arm
+    c.beginPath(); c.moveTo(sx + Math.cos(a1) * 3.4, sy + 2 - Math.sin(a1) * 3.4); c.lineTo(ex + Math.cos(a1) * 3.4, ey - Math.sin(a1) * 3.4); c.stroke();
+    spot(sx - 2.5, sy + 3, 1.4);
+    // round paw: little thumb on the front side, palm, two finger creases at the tip
+    blob(cx + px * 3 + ux * 0.4, cy + py * 3 + uy * 0.4, 2.5, 2.3, "#a062ee", 2.4);
+    blob(cx, cy, 5.6, 5.1, purple(cx - 1.2, cy - 1.8, 6.2), 3, -a2);
+    ellipse(c, cx - px * 1.6 - ux * 1.4, cy - py * 1.6 - uy * 1.4, 2, 1.3, "rgba(255,255,255,.42)", -a2);
+    c.strokeStyle = "rgba(63,26,117,.7)"; c.lineWidth = 1.2;
+    for (const k of [-1.6, 1.6]) { c.beginPath(); c.moveTo(cx + ux * 2.8 + px * k, cy + uy * 2.8 + py * k); c.lineTo(cx + ux * 5 + px * k * 0.8, cy + uy * 5 + py * k * 0.8); c.stroke(); }
   };
+
+
   // arm angles: 0 = hanging down, +PI/2 = pointing forward, -PI/2 = pointing back
-  const armSwing = o.run && !air ? Math.sin(ph) * (0.5 + running * 0.3) : 0;
-  // idle like the mascot: near hand low on the bag strap, far fist held forward under the chin
-  let nA = 0.45 + breathe * 0.05 - armSwing * 1.15, nB = 1.0 - running * 0.1;
-  let fA = 1.45 - breathe * 0.04 + armSwing * 0.6, fB = 0.25 + running * 0.15;
+  // arm angle from the shoulder: 0 = hanging straight down, + = forward, - = backward.
+  // It swings against the near leg (leg forward -> arm back), a little more and quicker when running.
+  const armSwing = o.run && !air ? Math.sin(ph) * (0.5 + running * 0.35) : 0;
+  let aA = -0.35 + breathe * 0.05 - armSwing, aB = 0.2 + running * 0.75;   // resting slightly back at his side, clear of the thigh
   if (air) {
-    const flap = Math.sin(t * 17) * 0.25 * fall;
-    nA = 1.55 + rise * 0.15 + fall * 0.25 + flap; nB = 0.25 - fall * 0.2;
-    fA = 0.95 - rise * 0.15 + fall * 0.35 - flap; fB = 0.35 - fall * 0.25;
+    const flap = Math.sin(t * 16) * 0.22 * fall;
+    aA = -0.55 - rise * 0.6 - fall * 0.9 + flap; aB = 0.35 + rise * 0.1 - fall * 0.25;   // up/back when jumping, flailing when falling
   }
-  if (land) { nA = 0.45 + land * 1.0; nB = 1.0 - land * 0.75; fA = 1.45 - land * 0.6; fB = 0.25; }
-  if (o.happy || cheer) { const k = o.happy ? 1 : Math.min(1, cheer * 2.5); nA = nA + (1.85 - nA) * k; nB = nB + (0.15 - nB) * k; fA = fA + (1.0 - fA) * k; fB = fB + (0.5 - fB) * k; }
-  if (hurt) { nA = 1.5; nB = 0.35; fA = 0.9; fB = 0.5; }
-  if (dead) { nA = 1.45; nB = 0.15; fA = 1.05; fB = 0.15; }
-  if (o.sad) { nA = 0.3; nB = 0.5; fA = 0.75; fB = 0.5; }
+  if (land) { aA = -0.35 + land * 1.3; aB = 0.2; }                      // out in front for balance
+  if (o.happy || cheer) { const k = o.happy ? 1 : Math.min(1, cheer * 2.5); aA += (1.45 - aA) * k; aB += (0.15 - aB) * k; }
+  if (hurt) { aA = -1.35; aB = 0.5; }
+  if (dead) { aA = -1.15; aB = 0.2; }
+  if (o.sad) { aA = 0.05; aB = 0.1; }
 
 
   // ---- tail with cream belly stripe and two little spikes ----
@@ -2794,6 +2810,8 @@ function drawZupi(c, x, y, o) {
   c.strokeStyle = "#ffe14a"; c.lineWidth = 1.6; c.lineJoin = "miter"; c.beginPath(); c.moveTo(bx - 2.2, by2 - 2.2); c.lineTo(bx + 2.2, by2 - 2.2); c.lineTo(bx - 2.2, by2 + 2.2); c.lineTo(bx + 2.2, by2 + 2.2); c.stroke(); c.lineJoin = "round";
 
   c.translate(0, -bob); leg(5, ph, false); c.translate(0, bob);          // near leg in front of the belly (feet stay on the ground)
+
+  arm(-2, -32, aA, aB);                                                  // shoulder on the upper side of the body; the head covers its top
 
   // ---- head: spikes behind, round head + snout in one shape, cream muzzle, big blue eyes ----
   c.save();
@@ -2854,8 +2872,6 @@ function drawZupi(c, x, y, o) {
   }
   c.restore();
 
-  arm(6, -31, fA, fB, true);                                            // both arms come out from under the chin (3/4 view, like the mascot)
-  arm(9, -28, nA, nB, false);
 
   c.restore();
 }
