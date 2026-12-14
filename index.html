@@ -2659,8 +2659,9 @@ function drawZupi(c, x, y, o) {
   // landing squash (o.land), cheer when collecting (o.cheer 0..1), hurt flinch (o.hurt 0..1),
   // knocked out (o.dead), happy (o.happy) and sad (o.sad).
   const t = o.t || 0, air = !!o.air, vy = o.vy || 0;
-  const speed = o.run ? Math.min(1, o.speed === undefined ? 1 : o.speed) : 0;
-  const running = Math.max(0, Math.min(1, (speed - 0.45) / 0.4));       // 0 = walk, 1 = run
+  // o.speed is |vx| / RUN_SPEED: normal moving speed (1) shows the walk, the Speed power-up (faster) the run
+  const speedRaw = o.run ? (o.speed === undefined ? 1 : o.speed) : 0, speed = Math.min(1, speedRaw);
+  const running = Math.max(0, Math.min(1, (speedRaw - 1.05) / 0.3));   // 0 = walk, 1 = run
   const swing = o.run ? Math.sin(o.run) : 0, lift = o.run ? Math.abs(Math.cos(o.run)) : 0;
   const cheer = o.cheer || 0, hurt = o.hurt || 0, dead = !!o.dead;
   const breathe = Math.sin(t * 2.8);
@@ -2693,21 +2694,71 @@ function drawZupi(c, x, y, o) {
     c.fillStyle = linear(c, sx, sy, sx + ca * len, sy + sa * len, "#ff9a1f", "#ffc634", "#fff07a"); c.fill();
   };
 
-  // ---- legs: chunky, with cream soles and toe pads ----
-  const leg = (hipX, phase, far) => {
-    const stride = 4 + running * 6;
-    let fx = hipX + (o.run ? phase * stride : 0), fy = o.run ? -Math.max(0, phase) * (4 + running * 6) : 0;
-    if (air) { fx = hipX + (far ? -3 : 7) - fall * (far ? 2 : 4); fy = -6 - rise * 6 + fall * 2 + (far ? 0 : -rise * 4); }
-    if (cheer && !air) fy -= far ? 0 : 1;
-    if (dead) { fx = hipX + (far ? -6 : 8); fy = -4; }
-    c.strokeStyle = D; c.lineWidth = 15; c.beginPath(); c.moveTo(hipX, -18 + bob * 0.5); c.lineTo(fx, fy - 6); c.stroke();
-    c.strokeStyle = far ? "#7a3ccc" : "#9858e8"; c.lineWidth = 10.5; c.stroke();
-    blob(fx + 3, fy - 5, 10, 6.2, far ? "#7a3ccc" : purple(fx + 3, fy - 6, 11), 4);
-    const soleUp = air || (o.run && phase > 0.2);                          // the cream sole shows when the foot lifts
-    if (soleUp) ellipse(c, fx + 4, fy - 3.4, 7.2, 3.4, cream(fx + 4, fy - 4, 7));
-    for (const tx of [6.5, 10]) ellipse(c, fx + tx, fy - 2.6, 1.8, 1.8, "#fff3d6");
+  // ---- limbs: two legs (hip, knee, ankle, foot) and two arms (shoulder, elbow, fist) ----
+  // The near leg uses the walk phase, the far leg the opposite phase, so the feet alternate;
+  // each arm swings against the leg on its own side. Far limbs are a shade darker for depth.
+  const ph = o.run || 0;
+  const leg = (hipX, lp, far) => {
+    const hy = -16 + bob;
+    let ax = hipX + (far ? -1 : 2), ay = -5.6, pitch = 0;
+    if (o.run && !air) {
+      const stride = 7 + running * 6, up = Math.max(0, Math.cos(lp));
+      ax = hipX + 1 + Math.sin(lp) * stride; ay = -5.6 - up * (4.5 + running * 5);
+      pitch = -up * (0.25 + running * 0.2);
+    }
+    if (air) {
+      ax = hipX + (far ? -3 + fall * 2 : 6 - fall * 1);
+      ay = (far ? -7 - rise * 3 + fall * 2 : -10 - rise * 5 + fall * 3);
+      pitch = far ? 0.25 * fall - 0.2 * rise : -0.3 * rise + 0.15 * fall;
+    }
+    if (land) ax = hipX + (far ? -1 - land * 3 : 2 + land * 3);
+    if (dead) { ax = hipX + (far ? -5 : 8); ay = -6.5; pitch = far ? 0.3 : -0.4; }
+    else if (hurt) { ay -= far ? 0 : hurt * 4; pitch -= far ? 0 : hurt * 0.3; }
+    // knee from simple two-bone IK, bending forward like a cartoon dino
+    const L = 7, dx = ax - hipX, dy = ay - hy, d = Math.max(0.01, Math.hypot(dx, dy));
+    const h = d < 2 * L ? Math.sqrt(L * L - (d / 2) * (d / 2)) : 0;
+    let kx = hipX + dx / 2 + (-dy / d) * h, ky = hy + dy / 2 + (dx / d) * h;
+    if (kx < hipX + dx / 2) { kx = hipX + dx / 2 + (dy / d) * h; ky = hy + dy / 2 + (-dx / d) * h; }
+    const skin = far ? "#7a3ccc" : "#9d5cec";
+    c.strokeStyle = D; c.lineWidth = 13; c.beginPath(); c.moveTo(kx, ky); c.lineTo(ax, ay); c.stroke();   // shin
+    c.strokeStyle = skin; c.lineWidth = 8.6; c.stroke();
+    c.save(); c.translate(ax + 2.6, ay); c.rotate(pitch);                   // foot with cream sole and toe pads
+    blob(0, 0, 9.6, 5.8, far ? "#7036c4" : purple(-1, -2, 10), 3.8);
+    c.save(); c.beginPath(); c.ellipse(0, 0, 9.6, 5.8, 0, 0, TAU); c.clip();
+    ellipse(c, 0.5, 4.6, 9.4, 3.2, far ? "#d9bd8c" : cream(1, 4, 9)); c.restore();
+    for (const [tx, ty] of [[5.6, 3.4], [8.2, 1.4], [9.4, -1.4]]) blob(tx, ty, 1.9, 1.7, far ? "#e9d3a8" : "#fff3d6", 1.2);
+    c.restore();
+    const tA = Math.atan2(ky - hy, kx - hipX);                             // chubby thigh from hip to knee, on top
+    blob((hipX + kx) / 2, (hy + ky) / 2, L * 0.5 + 5.2, far ? 6.4 : 7.2, far ? "#7036c4" : purple((hipX + kx) / 2 - 2, (hy + ky) / 2 - 2, 9), 3.8, tA);
+    if (!far) { ellipse(c, (hipX + kx) / 2 - 1.5, (hy + ky) / 2 - 3, 3.4, 1.8, "rgba(255,255,255,.3)", tA); spot((hipX + kx) / 2 + 1.5, (hy + ky) / 2 + 1.5, 1.6); }
   };
-  leg(-9, -swing, true);
+  const arm = (sx, sy, a1, bend, far) => {
+    const ex = sx + Math.sin(a1) * 8, ey = sy + Math.cos(a1) * 8;
+    const a2 = a1 + bend, hx = ex + Math.sin(a2) * 7.4, hy = ey + Math.cos(a2) * 7.4;
+    c.strokeStyle = D; c.lineWidth = 12; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.lineTo(hx, hy); c.stroke();
+    c.strokeStyle = far ? "#8646d6" : "#a466f0"; c.lineWidth = 8; c.stroke();
+    if (!far) { c.strokeStyle = "rgba(255,255,255,.3)"; c.lineWidth = 2; c.beginPath(); c.moveTo(sx, sy - 2); c.lineTo(ex, ey - 2); c.stroke(); }
+    blob(hx, hy, 5.6, 5.1, far ? "#7c40cc" : purple(hx - 1, hy - 1.5, 6), 2.8, a2);       // round fist
+    c.strokeStyle = "rgba(63,26,117,.6)"; c.lineWidth = 1.1;
+    const fx = Math.sin(a2), fy = Math.cos(a2);
+    for (const k of [-1.8, 1.8]) { c.beginPath(); c.moveTo(hx + fx * 1.5 - fy * k, hy + fy * 1.5 + fx * k); c.lineTo(hx + fx * 4.3 - fy * k * 0.8, hy + fy * 4.3 + fx * k * 0.8); c.stroke(); }
+  };
+  // arm angles: 0 = hanging down, +PI/2 = pointing forward, -PI/2 = pointing back
+  const armSwing = o.run && !air ? Math.sin(ph) * (0.5 + running * 0.3) : 0;
+  // idle like the mascot: near hand low on the bag strap, far fist held forward under the chin
+  let nA = 0.45 + breathe * 0.05 - armSwing * 1.15, nB = 1.0 - running * 0.1;
+  let fA = 1.45 - breathe * 0.04 + armSwing * 0.6, fB = 0.25 + running * 0.15;
+  if (air) {
+    const flap = Math.sin(t * 17) * 0.25 * fall;
+    nA = 1.55 + rise * 0.15 + fall * 0.25 + flap; nB = 0.25 - fall * 0.2;
+    fA = 0.95 - rise * 0.15 + fall * 0.35 - flap; fB = 0.35 - fall * 0.25;
+  }
+  if (land) { nA = 0.45 + land * 1.0; nB = 1.0 - land * 0.75; fA = 1.45 - land * 0.6; fB = 0.25; }
+  if (o.happy || cheer) { const k = o.happy ? 1 : Math.min(1, cheer * 2.5); nA = nA + (1.85 - nA) * k; nB = nB + (0.15 - nB) * k; fA = fA + (1.0 - fA) * k; fB = fB + (0.5 - fB) * k; }
+  if (hurt) { nA = 1.5; nB = 0.35; fA = 0.9; fB = 0.5; }
+  if (dead) { nA = 1.45; nB = 0.15; fA = 1.05; fB = 0.15; }
+  if (o.sad) { nA = 0.3; nB = 0.5; fA = 0.75; fB = 0.5; }
+
 
   // ---- tail with cream belly stripe and two little spikes ----
   const wag = Math.sin(t * (o.happy || cheer ? 11 : 3.6)) * 5 + swing * 5 * speed - Math.max(-12, Math.min(12, vy * 0.018));
@@ -2725,9 +2776,10 @@ function drawZupi(c, x, y, o) {
   ellipse(c, -16, -30, 8, 11, "#7a4520");                                  // the bag on his back
   c.beginPath(); roundRect(c, -24, -40, 14, 20, 5); c.strokeStyle = D; c.lineWidth = 3.5; c.stroke(); c.fillStyle = linear(c, -24, -40, -10, -20, "#d18a4a", "#8a4a22"); c.fill();
   c.fillStyle = "#e8a05a"; c.fillRect(-22, -36, 10, 3);
-  blob(-1, -27, 19, 20.5, purple(-1, -27, 22), 4.5, 0.08);
-  spot(-12, -34, 2.6); spot(-14, -25, 2); spot(-8, -14, 2.2);
-  c.save(); c.beginPath(); c.ellipse(-1, -27, 19, 20.5, 0.08, 0, TAU); c.clip();
+  c.translate(0, -bob); leg(-10, ph + Math.PI, true); c.translate(0, bob);  // far leg and arm: behind the body
+  blob(-1, -29, 19, 19.5, purple(-1, -29, 22), 4.5, 0.08);
+  spot(-12, -36, 2.6); spot(-14, -27, 2); spot(-8, -16, 2.2);
+  c.save(); c.beginPath(); c.ellipse(-1, -29, 19, 19.5, 0.08, 0, TAU); c.clip();
   ellipse(c, 6, -22, 12.5, 16, cream(4, -28, 18), 0.12);
   c.strokeStyle = "rgba(190,140,70,.45)"; c.lineWidth = 1.3;
   for (const by of [-28, -22, -16, -10]) { c.beginPath(); c.moveTo(-3, by); c.quadraticCurveTo(7, by + 3, 17, by - 1); c.stroke(); }
@@ -2741,21 +2793,7 @@ function drawZupi(c, x, y, o) {
   ellipse(c, bx, by2, 4.3, 4.3, radial(c, bx - 1.5, by2 - 1.5, 5, "#7fd0ff", "#2f8ae8", "#1a5fb0"));
   c.strokeStyle = "#ffe14a"; c.lineWidth = 1.6; c.lineJoin = "miter"; c.beginPath(); c.moveTo(bx - 2.2, by2 - 2.2); c.lineTo(bx + 2.2, by2 - 2.2); c.lineTo(bx - 2.2, by2 + 2.2); c.lineTo(bx + 2.2, by2 + 2.2); c.stroke(); c.lineJoin = "round";
 
-  // ---- near arm: chubby with a little fist; raised arms go behind the big head ----
-  let ax = 22, ay = -21 + swing * (2 + running * 5);
-  if (o.run) ax += swing * running * 4;
-  if (air) { ax = 22 + fall * 2; ay = -44 - rise * 10 + fall * 4; }
-  if (o.happy || cheer) { ax = 22; ay = -66 - cheer * 4; }
-  if (hurt) { ax = 31; ay = -30; }
-  if (dead) { ax = 29; ay = -23; }
-  const raised = ay < -40;
-  const arm = () => {
-    c.strokeStyle = D; c.lineWidth = 11; c.beginPath(); c.moveTo(7, -35); c.quadraticCurveTo(15, raised ? -46 : -28, ax, ay); c.stroke();
-    c.strokeStyle = "#a868f2"; c.lineWidth = 7; c.stroke();
-    blob(ax + 0.6, ay - 0.8, 4.6, 4.4, purple(ax, ay - 1, 5), 2.6);
-    c.strokeStyle = "rgba(63,26,117,.55)"; c.lineWidth = 1; c.beginPath(); c.moveTo(ax + 1.6, ay - 3.6); c.lineTo(ax + 2.7, ay + 0.8); c.stroke();
-  };
-  if (raised) arm();
+  c.translate(0, -bob); leg(5, ph, false); c.translate(0, bob);          // near leg in front of the belly (feet stay on the ground)
 
   // ---- head: spikes behind, round head + snout in one shape, cream muzzle, big blue eyes ----
   c.save();
@@ -2816,7 +2854,8 @@ function drawZupi(c, x, y, o) {
   }
   c.restore();
 
-  if (!raised) arm();
+  arm(6, -31, fA, fB, true);                                            // both arms come out from under the chin (3/4 view, like the mascot)
+  arm(9, -28, nA, nB, false);
 
   c.restore();
 }
