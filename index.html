@@ -2419,6 +2419,7 @@ function movePlayer(p, dt) {
 
 function hurtPlayer(fall) {
   if (powerSaves(fall)) return;                      // Shield or Heart (power-ups) can step in first
+  state.deathFx = { x: state.player.x - state.camX, y: Math.min(state.player.y, GROUND_Y + 30) + view.offY, t: state.time, facing: state.player.facing };
   Sound.hurt();
   burst(state.player.x, Math.min(state.player.y - 30, 500), "#c9a2ff", 14);
   if (loseLife()) return;                            // no lives left: GAME OVER, no respawn at an old checkpoint
@@ -2494,6 +2495,7 @@ function update(dt) {
     if (c.taken || !overlap(box, { x: c.x - 16, y: c.y - 16, w: 32, h: 32 })) continue;
     c.taken = true;
     state.coinCount++;
+    if (!(p.cheerT !== undefined && state.time - p.cheerT < p.cheerK)) { p.cheerT = state.time; p.cheerK = 0.3; }
     updateCoinText();
     const pill = $("coinBox");
     pill.classList.remove("pop"); void pill.offsetWidth; pill.classList.add("pop");
@@ -2651,130 +2653,170 @@ function flower(c, x, y, s, color) {
 const ZUPI = { dark: "#3f1a75", cream: "#fff0c4", pink: "#ff82b8" };
 
 function drawZupi(c, x, y, o) {
-  const t = o.t || 0;
-  const air = !!o.air;
-  const vy = o.vy || 0;
+  // ZUPI in the official mascot style: purple 3D body, cream muzzle and belly, big blue eyes,
+  // golden spikes, brown adventure strap and bag with the Z badge.
+  // (0,0) is between the feet. Poses: idle, walk/run (o.run, o.speed), jump/fall (o.air, o.vy),
+  // landing squash (o.land), cheer when collecting (o.cheer 0..1), hurt flinch (o.hurt 0..1),
+  // knocked out (o.dead), happy (o.happy) and sad (o.sad).
+  const t = o.t || 0, air = !!o.air, vy = o.vy || 0;
   const speed = o.run ? Math.min(1, o.speed === undefined ? 1 : o.speed) : 0;
-  const running = Math.max(0, Math.min(1, (speed - 0.45) / 0.4));   // 0 = walk, 1 = run
-  const swing = o.run ? Math.sin(o.run) : 0;
-  const lift = o.run ? Math.abs(Math.cos(o.run)) : 0;
-  const bob = air ? 0 : o.run ? -lift * (1.500 + running * 2.500) : Math.sin(t * 2.800) * 0.900;
+  const running = Math.max(0, Math.min(1, (speed - 0.45) / 0.4));       // 0 = walk, 1 = run
+  const swing = o.run ? Math.sin(o.run) : 0, lift = o.run ? Math.abs(Math.cos(o.run)) : 0;
+  const cheer = o.cheer || 0, hurt = o.hurt || 0, dead = !!o.dead;
+  const breathe = Math.sin(t * 2.8);
+  const bob = air ? 0 : o.run ? -lift * (1.5 + running * 2.8) : breathe * 0.9 - cheer * 4;
   const land = o.land || 0;
   const rise = air ? Math.max(0, Math.min(1, -vy / 700)) : 0;
   const fall = air ? Math.max(0, Math.min(1, vy / 800)) : 0;
+  const D = "#3f1a75";                                                    // outline, as everywhere in the game
 
   c.save();
   c.translate(x, y);
   c.scale((o.facing || 1) * (o.scale || 1), o.scale || 1);
-  // Squash and stretch
-  c.scale(1 + land * 0.180 - rise * 0.070, 1 - land * 0.160 + rise * 0.100 + fall * 0.040);
-  c.rotate(air ? 0.050 - rise * 0.090 + fall * 0.070 : running * 0.090);
+  c.scale(1 + land * 0.18 - rise * 0.07, 1 - land * 0.16 + rise * 0.1 + fall * 0.04 + (o.run ? 0 : breathe * 0.012));
+  c.rotate(dead ? 0 : air ? 0.05 - rise * 0.09 + fall * 0.07 : running * 0.1 + speed * 0.03 - hurt * 0.25);
   c.lineJoin = "round"; c.lineCap = "round";
 
-  const skin = (gx, gy, r) => {
-    const g = c.createRadialGradient(gx - r * 0.400, gy - r * 0.600, 1, gx, gy, r * 1.150);
-    g.addColorStop(0, "#d2a8ff"); g.addColorStop(0.500, "#9f5fe8"); g.addColorStop(1, "#7232bd");
-    return g;
+  const purple = (gx, gy, r) => {                                         // soft 3D purple skin
+    const g = c.createRadialGradient(gx - r * 0.42, gy - r * 0.55, r * 0.05, gx, gy, r * 1.2);
+    g.addColorStop(0, "#d7b0ff"); g.addColorStop(0.45, "#a060f0"); g.addColorStop(1, "#6a2fc0"); return g;
+  };
+  const cream = (gx, gy, r) => radial(c, gx - r * 0.3, gy - r * 0.4, r * 1.3, "#fffbea", "#ffe9bd", "#e7c58c");
+  const blob = (bx, by, rx, ry, fill, lw = 4, rot = 0) => { c.beginPath(); c.ellipse(bx, by, rx, ry, rot, 0, TAU); c.strokeStyle = D; c.lineWidth = lw; c.stroke(); c.fillStyle = fill; c.fill(); };
+  const spot = (sx, sy, r) => ellipse(c, sx, sy, r, r * 0.82, "rgba(88,32,170,.5)");
+  const spike = (sx, sy, ang, len, wid) => {                              // a rounded golden spike pointing along ang
+    const ca = Math.cos(ang), sa = Math.sin(ang), px = -sa, py = ca;
+    c.beginPath(); c.moveTo(sx + px * wid, sy + py * wid);
+    c.quadraticCurveTo(sx + ca * len * 0.55 + px * wid * 0.9, sy + sa * len * 0.55 + py * wid * 0.9, sx + ca * len, sy + sa * len);
+    c.quadraticCurveTo(sx + ca * len * 0.55 - px * wid * 0.9, sy + sa * len * 0.55 - py * wid * 0.9, sx - px * wid, sy - py * wid); c.closePath();
+    c.strokeStyle = D; c.lineWidth = 3; c.stroke();
+    c.fillStyle = linear(c, sx, sy, sx + ca * len, sy + sa * len, "#ff9a1f", "#ffc634", "#fff07a"); c.fill();
   };
 
-  // Legs: thigh plus a rounded foot with tiny toes
+  // ---- legs: chunky, with cream soles and toe pads ----
   const leg = (hipX, phase, far) => {
-    const stride = 4 + running * 5;
-    const fx = hipX + (air ? (far ? -2 : 5) : phase * stride * (o.run ? 1 : 0));
-    const fy = air ? -5 - rise * 4 : -Math.max(0, phase) * (4 + running * 5);
-    c.strokeStyle = ZUPI.dark; c.lineWidth = 14;
-    c.beginPath(); c.moveTo(hipX, -19 + bob * 0.500); c.lineTo(fx, fy - 6); c.stroke();
-    c.strokeStyle = far ? "#7b3bc6" : "#9555df"; c.lineWidth = 9.500; c.stroke();
-    c.fillStyle = far ? "#7b3bc6" : skin(fx, fy - 4, 10);
-    c.strokeStyle = ZUPI.dark; c.lineWidth = 4.500;
-    c.beginPath(); c.ellipse(fx + 3, fy - 4.500, 9.500, 5.500, 0, 0, TAU); c.stroke(); c.fill();
-    for (const tx of [5, 8.500]) ellipse(c, fx + tx, fy - 2.800, 1.500, 1.700, ZUPI.cream);
+    const stride = 4 + running * 6;
+    let fx = hipX + (o.run ? phase * stride : 0), fy = o.run ? -Math.max(0, phase) * (4 + running * 6) : 0;
+    if (air) { fx = hipX + (far ? -3 : 7) - fall * (far ? 2 : 4); fy = -6 - rise * 6 + fall * 2 + (far ? 0 : -rise * 4); }
+    if (cheer && !air) fy -= far ? 0 : 1;
+    if (dead) { fx = hipX + (far ? -6 : 8); fy = -4; }
+    c.strokeStyle = D; c.lineWidth = 15; c.beginPath(); c.moveTo(hipX, -18 + bob * 0.5); c.lineTo(fx, fy - 6); c.stroke();
+    c.strokeStyle = far ? "#7a3ccc" : "#9858e8"; c.lineWidth = 10.5; c.stroke();
+    blob(fx + 3, fy - 5, 10, 6.2, far ? "#7a3ccc" : purple(fx + 3, fy - 6, 11), 4);
+    const soleUp = air || (o.run && phase > 0.2);                          // the cream sole shows when the foot lifts
+    if (soleUp) ellipse(c, fx + 4, fy - 3.4, 7.2, 3.4, cream(fx + 4, fy - 4, 7));
+    for (const tx of [6.5, 10]) ellipse(c, fx + tx, fy - 2.6, 1.8, 1.8, "#fff3d6");
   };
   leg(-9, -swing, true);
 
-  // Tail with a follow-through wiggle
-  const wag = Math.sin(t * (o.happy ? 11 : 3.600)) * 5 + swing * 5 * speed - Math.max(-12, Math.min(12, vy * 0.018));
-  c.beginPath();
-  c.moveTo(-9, -37 + bob);
-  c.bezierCurveTo(-24, -31 + bob, -34, -18 + wag * 0.300, -48, -36 + wag);
-  c.bezierCurveTo(-45, -10 + wag * 0.500, -27, -2 + bob, -6, -10 + bob);
-  c.closePath();
-  c.strokeStyle = ZUPI.dark; c.lineWidth = 4.500; c.stroke();
-  c.fillStyle = linear(c, -30, -36, -20, -4, "#b67cf5", "#7434bd"); c.fill();
-  c.strokeStyle = "rgba(235,215,255,.6)"; c.lineWidth = 2;
-  c.beginPath(); c.moveTo(-17, -28 + bob); c.quadraticCurveTo(-32, -18 + wag * 0.400, -43, -30 + wag); c.stroke();
+  // ---- tail with cream belly stripe and two little spikes ----
+  const wag = Math.sin(t * (o.happy || cheer ? 11 : 3.6)) * 5 + swing * 5 * speed - Math.max(-12, Math.min(12, vy * 0.018));
+  spike(-30, -29 + wag * 0.55, -2.2, 9, 3.6); spike(-40, -33 + wag * 0.8, -2.0, 7, 3);
+  c.beginPath(); c.moveTo(-8, -40 + bob);
+  c.bezierCurveTo(-24, -34 + bob, -36, -20 + wag * 0.3, -52, -36 + wag);
+  c.bezierCurveTo(-46, -12 + wag * 0.5, -26, -2 + bob, -6, -10 + bob); c.closePath();
+  c.strokeStyle = D; c.lineWidth = 4.2; c.stroke(); c.fillStyle = linear(c, -40, -36, -24, -4, "#b77cff", "#7a36d0"); c.fill();
+  c.strokeStyle = "rgba(255,236,196,.95)"; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(-12, -11 + bob); c.quadraticCurveTo(-30, -10 + wag * 0.4, -47, -31 + wag); c.stroke();
+  spot(-30, -27 + wag * 0.3, 2.4); spot(-38, -31 + wag * 0.6, 1.8);
 
-  leg(6, swing, false);
+  // ---- body: round, cream belly with soft ridges ----
   c.translate(0, bob);
+  ellipse(c, -16, -30, 8, 11, "#7a4520");                                  // the bag on his back
+  c.beginPath(); roundRect(c, -24, -40, 14, 20, 5); c.strokeStyle = D; c.lineWidth = 3.5; c.stroke(); c.fillStyle = linear(c, -24, -40, -10, -20, "#d18a4a", "#8a4a22"); c.fill();
+  c.fillStyle = "#e8a05a"; c.fillRect(-22, -36, 10, 3);
+  blob(-1, -27, 19, 20.5, purple(-1, -27, 22), 4.5, 0.08);
+  spot(-12, -34, 2.6); spot(-14, -25, 2); spot(-8, -14, 2.2);
+  c.save(); c.beginPath(); c.ellipse(-1, -27, 19, 20.5, 0.08, 0, TAU); c.clip();
+  ellipse(c, 6, -22, 12.5, 16, cream(4, -28, 18), 0.12);
+  c.strokeStyle = "rgba(190,140,70,.45)"; c.lineWidth = 1.3;
+  for (const by of [-28, -22, -16, -10]) { c.beginPath(); c.moveTo(-3, by); c.quadraticCurveTo(7, by + 3, 17, by - 1); c.stroke(); }
+  c.restore();
+  // adventure strap with stitching and the Z badge
+  c.strokeStyle = D; c.lineWidth = 8; c.beginPath(); c.moveTo(-10, -45); c.quadraticCurveTo(0, -32, 13, -13); c.stroke();
+  c.strokeStyle = "#a8642e"; c.lineWidth = 5.4; c.stroke();
+  c.strokeStyle = "rgba(255,215,160,.8)"; c.lineWidth = 0.9; c.setLineDash([2, 2.2]); c.stroke(); c.setLineDash([]);
+  const bx = 3, by2 = -31;
+  blob(bx, by2, 6.4, 6.4, radial(c, bx - 2, by2 - 2, 7, "#fff6b0", "#ffcf3a", "#d48f00"), 2.4);
+  ellipse(c, bx, by2, 4.3, 4.3, radial(c, bx - 1.5, by2 - 1.5, 5, "#7fd0ff", "#2f8ae8", "#1a5fb0"));
+  c.strokeStyle = "#ffe14a"; c.lineWidth = 1.6; c.lineJoin = "miter"; c.beginPath(); c.moveTo(bx - 2.2, by2 - 2.2); c.lineTo(bx + 2.2, by2 - 2.2); c.lineTo(bx - 2.2, by2 + 2.2); c.lineTo(bx + 2.2, by2 + 2.2); c.stroke(); c.lineJoin = "round";
 
-  // Body
-  c.strokeStyle = ZUPI.dark; c.lineWidth = 4.500;
-  c.beginPath(); c.ellipse(-1, -27, 18.500, 20, 0.080, 0, TAU); c.stroke();
-  ellipse(c, -1, -27, 18.500, 20, skin(-1, -27, 21), 0.080);
-  // Cream belly with soft ridges
-  ellipse(c, 5, -22.500, 11.500, 14.500, radial(c, 3, -28, 19, "#fffdf0", ZUPI.cream, "#efc98a"), 0.150);
-  c.strokeStyle = "rgba(196,140,70,.4)"; c.lineWidth = 1.300;
-  for (const by of [-23, -17, -12]) { c.beginPath(); c.moveTo(-2, by); c.quadraticCurveTo(7, by + 3, 14, by - 1); c.stroke(); }
-
-  // Head and snout (one shape, so they join smoothly), with a little bounce
-  c.save();
-  c.translate(0, o.run ? lift * 1.200 - 0.600 : 0);
-  c.beginPath();
-  c.ellipse(3, -55, 23, 21, 0, 0, TAU);
-  c.moveTo(36, -47);
-  c.ellipse(19, -47, 17, 12, 0, 0, TAU);
-  c.strokeStyle = ZUPI.dark; c.lineWidth = 5; c.stroke();
-  c.fillStyle = skin(7, -55, 31); c.fill();
-  // glossy highlights
-  ellipse(c, -6, -70, 8, 3.800, "rgba(255,255,255,.45)", -0.500);
-  ellipse(c, -15, -62, 2.200, 1.800, "rgba(255,255,255,.45)");
-  ellipse(c, 27, -53.500, 5, 2, "rgba(255,255,255,.35)", 0.200);
-
-  // Large sparkling eyes
-  const blink = (t % 3.700) > 3.560;
-  const eye = (ex, ey, r) => {
-    if (o.happy || blink) {
-      c.strokeStyle = "#25103f"; c.lineWidth = 2.800;
-      c.beginPath(); c.arc(ex, ey + 2.500, r * 0.750, Math.PI * 1.130, Math.PI * 1.870); c.stroke();
-      return;
-    }
-    ellipse(c, ex, ey, r + 1.200, r + 2.200, ZUPI.dark);
-    ellipse(c, ex, ey, r, r + 1, radial(c, ex, ey, r + 2, "#ffffff", "#ffffff", "#d9ccf5"));
-    const look = air ? (vy < 0 ? -1 : 1.200) : 0.500;
-    ellipse(c, ex + 1.500, ey + look, r * 0.730, r * 0.860, linear(c, 0, ey - r, 0, ey + r, "#1b0833", "#3a1670", "#8a52d6"));
-    ellipse(c, ex + 1.800, ey + look, r * 0.380, r * 0.480, "#14052a");
-    ellipse(c, ex + 3.200, ey + look - r * 0.350, r * 0.300, r * 0.320, "#fff");
-    ellipse(c, ex - 0.600, ey + look + r * 0.420, r * 0.150, r * 0.150, "#fff");
+  // ---- near arm: chubby with a little fist; raised arms go behind the big head ----
+  let ax = 22, ay = -21 + swing * (2 + running * 5);
+  if (o.run) ax += swing * running * 4;
+  if (air) { ax = 22 + fall * 2; ay = -44 - rise * 10 + fall * 4; }
+  if (o.happy || cheer) { ax = 22; ay = -66 - cheer * 4; }
+  if (hurt) { ax = 31; ay = -30; }
+  if (dead) { ax = 29; ay = -23; }
+  const raised = ay < -40;
+  const arm = () => {
+    c.strokeStyle = D; c.lineWidth = 11; c.beginPath(); c.moveTo(7, -35); c.quadraticCurveTo(15, raised ? -46 : -28, ax, ay); c.stroke();
+    c.strokeStyle = "#a868f2"; c.lineWidth = 7; c.stroke();
+    blob(ax + 0.6, ay - 0.8, 4.6, 4.4, purple(ax, ay - 1, 5), 2.6);
+    c.strokeStyle = "rgba(63,26,117,.55)"; c.lineWidth = 1; c.beginPath(); c.moveTo(ax + 1.6, ay - 3.6); c.lineTo(ax + 2.7, ay + 0.8); c.stroke();
   };
-  eye(2, -59, 8.400);
-  eye(19, -60, 6.800);
+  if (raised) arm();
 
-  // Eyebrows, cheek, nostril, mouth
-  const brow = air || o.happy ? -2 : 0;
-  c.strokeStyle = ZUPI.dark; c.lineWidth = 2;
-  c.beginPath(); c.moveTo(-5, -70 + brow); c.quadraticCurveTo(1, -74 + brow, 7, -71.500 + brow); c.stroke();
-  c.beginPath(); c.moveTo(16, -71.500 + brow); c.quadraticCurveTo(21, -73 + brow, 25, -69.500 + brow); c.stroke();
-  ellipse(c, 1, -45, 7.500, 5, radial(c, 1, -45, 7.500, ZUPI.pink, "rgba(255,130,184,.75)", "rgba(255,130,184,0)"));
-  ellipse(c, 31, -51, 1.700, 2, ZUPI.dark);
-  c.strokeStyle = ZUPI.dark; c.lineWidth = 1.900;
-  if (o.happy || air) {
-    c.fillStyle = "#7e1c50";
-    c.beginPath(); c.moveTo(13, -43.500); c.quadraticCurveTo(21, -30, 32, -44.500); c.quadraticCurveTo(22, -40, 13, -43.500); c.fill(); c.stroke();
-    ellipse(c, 21.500, -38.500, 4.500, 2.200, ZUPI.pink);
+  // ---- head: spikes behind, round head + snout in one shape, cream muzzle, big blue eyes ----
+  c.save();
+  c.translate(0, o.run ? lift * 1.2 - 0.6 : 0);
+  if (hurt) c.rotate(-hurt * 0.15);
+  for (const [a, len, w2] of [[-1.62, 13, 5.4], [-2.08, 14, 5.6], [-2.52, 13, 5.2], [-2.92, 11, 4.6], [2.9, 9, 4]])
+    spike(3 + Math.cos(a) * 21, -56 + Math.sin(a) * 19, a, len, w2);
+  c.beginPath(); c.ellipse(3, -56, 24, 22, 0, 0, TAU); c.moveTo(38, -47); c.ellipse(21, -47, 17, 12.5, 0, 0, TAU);
+  c.strokeStyle = D; c.lineWidth = 5; c.stroke(); c.fillStyle = purple(8, -58, 32); c.fill();
+  c.save(); c.beginPath(); c.ellipse(3, -56, 24, 22, 0, 0, TAU); c.ellipse(21, -47, 17, 12.5, 0, 0, TAU); c.clip();
+  ellipse(c, 16, -38, 22, 11, cream(14, -42, 20));                         // cream muzzle and chin
+  c.restore();
+  spot(-12, -68, 3); spot(-16, -58, 2.4); spot(-7, -74, 2);
+  ellipse(c, -5, -71, 8, 3.6, "rgba(255,255,255,.45)", -0.5);               // glossy highlights
+  ellipse(c, 28, -55, 5, 2, "rgba(255,255,255,.4)", 0.2);
+  ellipse(c, 33, -51, 1.7, 2, D); ellipse(c, 37.5, -50, 1.5, 1.8, D);      // nostrils
+
+  const blink = !dead && (t % 3.7) > 3.56;
+  const happyEyes = o.happy || cheer > 0.25;
+  const eye = (ex, ey, r) => {
+    if (dead || hurt > 0.4) {                                              // > < eyes when hurt or knocked out
+      c.strokeStyle = "#25103f"; c.lineWidth = 2.6;
+      c.beginPath(); c.moveTo(ex - r * 0.6, ey - r * 0.55); c.lineTo(ex + r * 0.5, ey); c.lineTo(ex - r * 0.6, ey + r * 0.55); c.stroke(); return;
+    }
+    if (happyEyes || blink) { c.strokeStyle = "#25103f"; c.lineWidth = 2.8; c.beginPath(); c.arc(ex, ey + 2.5, r * 0.75, Math.PI * 1.13, Math.PI * 1.87); c.stroke(); return; }
+    ellipse(c, ex, ey, r + 1.3, r * 1.12 + 2, D);
+    ellipse(c, ex, ey, r, r * 1.12, radial(c, ex, ey, r + 2, "#ffffff", "#ffffff", "#dcd6f2"));
+    const look = air ? (vy < 0 ? -1.2 : 1.6) : o.sad ? 1.6 : 0.4;
+    ellipse(c, ex + 1.4, ey + look, r * 0.74, r * 0.86, linear(c, 0, ey - r, 0, ey + r, "#0a2a66", "#1f6ad8", "#6fc4ff"));
+    ellipse(c, ex + 1.7, ey + look, r * 0.4, r * 0.5, "#06122e");
+    ellipse(c, ex + 3.2, ey + look - r * 0.36, r * 0.3, r * 0.32, "#fff");
+    ellipse(c, ex - 0.4, ey + look + r * 0.42, r * 0.14, r * 0.14, "#fff");
+  };
+  eye(3, -61, 9.4);
+  eye(21, -62, 7.6);
+  const brow = air || o.happy || cheer ? -2 : o.sad ? 2 : 0;
+  c.strokeStyle = D; c.lineWidth = 2.4;
+  c.beginPath(); c.moveTo(-6, -73 + brow); c.quadraticCurveTo(1, -77 + brow, 9, -74 + (o.sad ? -3 : 0) + brow); c.stroke();
+  c.beginPath(); c.moveTo(16, -74 + brow); c.quadraticCurveTo(22, -76 + brow, 27, -72 + brow); c.stroke();
+  ellipse(c, 1, -45, 7.5, 5, radial(c, 1, -45, 7.5, "#ff8ac0", "rgba(255,138,192,.7)", "rgba(255,138,192,0)"));
+
+  // mouth: a wide happy smile (open when excited, flying or collecting)
+  c.strokeStyle = D; c.lineWidth = 2;
+  if (dead) {
+    c.beginPath(); c.moveTo(14, -41); c.quadraticCurveTo(22, -45, 31, -41); c.stroke();
+    ellipse(c, 25, -38.5, 3.4, 3.8, "#ff7aa8");                            // tongue out
+  } else if (o.sad) {
+    c.beginPath(); c.moveTo(14, -40); c.quadraticCurveTo(22, -45, 31, -41); c.stroke();
+  } else if (o.happy || air || cheer || hurt || running > 0.6) {
+    const open = hurt ? 0.6 : 1;
+    c.beginPath(); c.moveTo(11, -45); c.quadraticCurveTo(22, -28 * open - 17 * (1 - open), 35, -46.5); c.quadraticCurveTo(23, -41, 11, -45); c.closePath();
+    c.fillStyle = "#8a1d4a"; c.fill(); c.stroke();
+    c.save(); c.clip(); ellipse(c, 23, -33 - (1 - open) * 4, 8, 5, "#ff7aa8");
+    c.fillStyle = "#fff"; c.beginPath(); c.moveTo(13, -44.6); c.quadraticCurveTo(23, -40.5, 33, -45.8); c.lineTo(33, -43.5); c.quadraticCurveTo(23, -38.6, 13, -42.6); c.fill(); c.restore();
   } else {
-    c.beginPath(); c.moveTo(12, -43); c.quadraticCurveTo(22, -36.500, 31.500, -45); c.stroke();
-    c.beginPath(); c.moveTo(12, -45); c.lineTo(11.500, -41.500); c.stroke();
-    c.fillStyle = "#fff"; c.beginPath(); c.moveTo(24, -40.800); c.lineTo(26.500, -37.800); c.lineTo(28, -42); c.fill();
+    c.beginPath(); c.moveTo(11, -44); c.quadraticCurveTo(23, -34, 35, -46); c.stroke();
+    c.fillStyle = "#fff"; c.beginPath(); c.moveTo(24, -39.6); c.lineTo(26.6, -36.8); c.lineTo(28.4, -40.8); c.fill();
   }
   c.restore();
 
-  // Short arms with tiny fingers
-  const armY = air ? -10 - fall * 3 : o.happy ? -9 : swing * (2 + running * 4);
-  const ax = 20 + (air || o.happy ? -1 : swing * running * 2);
-  c.strokeStyle = ZUPI.dark; c.lineWidth = 10;
-  c.beginPath(); c.moveTo(7, -31); c.quadraticCurveTo(13, -23, ax, -27 + armY); c.stroke();
-  c.strokeStyle = "#a668ee"; c.lineWidth = 6; c.stroke();
-  ellipse(c, ax + 0.500, -28.500 + armY, 2.200, 2.200, "#c292ff");
+  if (!raised) arm();
 
   c.restore();
 }
@@ -4237,6 +4279,7 @@ function buildItems(n) {
 
 function givePower(type, x, y) {
   const P = state.power, def = POWERS[type];
+  state.player.cheerT = state.time; state.player.cheerK = 0.8;          // ZUPI cheers
   if (type === "heart") gainLife();                   // +1 life, never above 3
   else if (def.time) P[type] = def.time;              // picking it again refills the timer, never more than full
   else P[type] = 1;                                   // shield: at most one
@@ -4299,7 +4342,7 @@ function updateItems(p, box) {
 function powerSaves(fall) {
   const P = state.power, p = state.player;
   if (!fall && P.shield) {                            // shield: soaks up exactly one hit
-    P.shield = 0; p.safe = 1.2; p.vy = Math.min(p.vy, -380);
+    P.shield = 0; p.safe = 1.2; p.vy = Math.min(p.vy, -380); p.hurtT = state.time;
     Sound.tone(900, 450, 0.25, 0, "triangle", 0.25); burst(p.x, p.y - 30, "#bff4ff", 18);
     state.particles.push({ x: p.x, y: p.y - 80, vx: 0, vy: -50, life: 1, text: "Perisai melindungi!" });
     return true;
@@ -4619,7 +4662,9 @@ function render() {
     drawZupi(ctx, p.x, p.y, {
       facing: p.facing, t: state.time, run: p.run, speed: Math.abs(p.vx) / RUN_SPEED,
       air: !p.onGround, vy: p.vy, land: p.squash / 0.12,
-      happy: state.mode === "won"
+      happy: state.mode === "won",
+      cheer: p.cheerT !== undefined && state.time - p.cheerT < p.cheerK ? 1 - (state.time - p.cheerT) / p.cheerK : 0,
+      hurt: p.hurtT !== undefined && state.time - p.hurtT < 0.45 ? 1 - (state.time - p.hurtT) / 0.45 : 0
     });
   }
   if (!title) drawPowerAura(p, true);
@@ -4633,6 +4678,14 @@ function render() {
   if (state.fade > 0) {                              // gentle fade after a restart or fall
     ctx.fillStyle = "rgba(45,18,90," + Math.min(1, state.fade) + ")";
     ctx.fillRect(0, 0, view.w, view.h);
+  }
+  const dfx = state.deathFx, dAge = dfx ? state.time - dfx.t : 9;
+  if (dAge < 1.1 && !MENU_MODES.includes(state.mode)) {   // knocked out: ZUPI pops up, spins and drops off the screen
+    const k = dAge / 1.1, dy = -150 * Math.sin(Math.min(1, k * 2.2) * Math.PI / 2) + Math.max(0, k - 0.45) * Math.max(0, k - 0.45) * 1500;
+    ctx.save(); ctx.translate(dfx.x, dfx.y + dy - 30); ctx.rotate(dAge * 7 * (dfx.facing || 1)); ctx.globalAlpha = Math.min(1, (1.1 - dAge) * 4);
+    drawZupi(ctx, 0, 30, { t: state.time, dead: true, facing: dfx.facing });
+    for (let i = 0; i < 3; i++) { const a = dAge * 9 + i * 2.1; drawStar(Math.cos(a) * 34, -62 + Math.sin(a) * 8, 7, "#ffd93b"); }
+    ctx.restore(); ctx.globalAlpha = 1;
   }
 }
 
@@ -4653,7 +4706,7 @@ function drawHeroes() {
     const hop = i === 1 ? Math.abs(Math.sin(state.time * 5)) * 30 : 0;
     ellipse(c, 170, 170, 165, 165, radial(c, 170, 170, 165, "rgba(255,230,140,.75)", "rgba(230,200,255,.4)", "rgba(230,200,255,0)"));
     ellipse(c, 170, 322, 100, 14, "rgba(60,20,110,.2)");
-    drawZupi(c, 180, 318 - hop, { scale: 3.500, t: state.time, happy: i === 1 });
+    drawZupi(c, 180, 318 - hop, { scale: 3.500, t: state.time, happy: i === 1, sad: i === 2 });
   });
 }
 
