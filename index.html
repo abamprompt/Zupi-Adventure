@@ -408,7 +408,7 @@
     <div class="gSec"><h3>👑 Boss Battle</h3>
       <p>Di hujung Stage 5 setiap dunia, bos sedang menunggu. Elak serangan apabila tanda ⚠️ muncul. Apabila anak panah emas muncul, lompat atas kepala bos. 3 kali kena dan bos tewas!</p></div>
     <div class="gSec"><h3>🎓 Tahap Pendidikan</h3>
-      <p>Pilih tahap di Tetapan: Tadika hingga Darjah 6. Setiap tahap ada soalan dan kemajuan sendiri.</p></div>
+      <p>Pilih tahap di Tetapan: Tadika hingga Darjah 6, atau pusingan Bonus KBKK dan Bonus Teka-teki. Setiap tahap ada soalan dan kemajuan sendiri.</p></div>
     <button class="big alt toStart">KEMBALI</button>
   </div></div>
 
@@ -1107,7 +1107,7 @@ $("btnFull").addEventListener("click", () => {
    "soalan|jawapan betul|salah|salah|petunjuk"
    Add more strings to any list to add more questions.
    ========================================================= */
-const LEVELS = { tadika:"Tadika (5–6 tahun)", d1:"Darjah 1", d2:"Darjah 2", d3:"Darjah 3", d4:"Darjah 4", d5:"Darjah 5", d6:"Darjah 6" };
+const LEVELS = { tadika:"Tadika (5–6 tahun)", d1:"Darjah 1", d2:"Darjah 2", d3:"Darjah 3", d4:"Darjah 4", d5:"Darjah 5", d6:"Darjah 6", kbkk:"⭐ Bonus KBKK", teka:"🧩 Bonus Teka-teki" };
 const SUBJECTS = { bm:"Bahasa Melayu", mt:"Matematik", sn:"Sains" };
 const Q = (mudah, sederhana) => ({ mudah:[mudah], sederhana:[sederhana] });
 const BANK = {
@@ -2204,6 +2204,320 @@ Reka bentuk prototaip diuji sebelum…|dihasilkan secara besar-besaran|idea dica
 Etika sains menuntut…|merekod hasil sebenar|menyalin data kumpulan lain|menyembunyikan risiko`.split("\n")
 } };
 
+/* ---------- Bonus levels: KBKK and Teka-teki ----------
+   Same shape as the stage sets above (50 lines per category, stage n uses lines 2n and 2n+1),
+   one line: soalan|betul|salah|salah|petunjuk. The three categories take the place of BM, Matematik, Sains. */
+const BONUS_SUBJECTS = {
+  kbkk: { bm: "Pola & Urutan", mt: "Logik & Penaakulan", sn: "Selesai Masalah" },
+  teka: { bm: "Teka-teki Benda", mt: "Teka-teki Haiwan & Alam", sn: "Teka-teki Kata & Nombor" }
+};
+Object.assign(STAGE_BANK, {
+kbkk: {
+bm: `2, 4, 6, 8, ___|10|9|12|Setiap nombor bertambah 2.
+5, 10, 15, 20, ___|25|30|21|Kira lompat 5.
+🔴 🔵 🔴 🔵 🔴 ___|🔵|🔴|🟢|Warnanya bergilir-gilir.
+Isnin, Selasa, Rabu, ___|Khamis|Jumaat|Ahad|Hari selepas Rabu.
+1, 3, 5, 7, ___|9|8|10|Ini nombor ganjil.
+A, C, E, G, ___|I|H|J|Langkau satu huruf setiap kali.
+20, 18, 16, 14, ___|12|13|10|Setiap nombor berkurang 2.
+⭐ ⭐ 🌙 ⭐ ⭐ 🌙 ⭐ ⭐ ___|🌙|⭐|☀️|Kumpulan tiga yang berulang.
+Januari, Februari, Mac, ___|April|Mei|Jun|Bulan keempat.
+10, 20, 30, 40, ___|50|45|60|Kira lompat 10.
+3, 6, 9, 12, ___|15|14|16|Sifir 3.
+100, 90, 80, 70, ___|60|50|65|Tolak 10 setiap kali.
+1, 2, 4, 8, ___|16|10|12|Setiap nombor digandakan.
+Z, Y, X, W, ___|V|U|T|Abjad disusun terbalik.
+🔺 🟦 🟦 🔺 🟦 🟦 🔺 ___|🟦|🔺|⚪|Satu segi tiga, kemudian dua segi empat.
+4, 8, 12, 16, ___|20|18|24|Sifir 4.
+Pagi, tengah hari, petang, ___|malam|subuh|esok|Selepas matahari terbenam.
+7, 14, 21, 28, ___|35|32|36|Sifir 7.
+1, 1, 2, 2, 3, 3, ___|4|3|5|Setiap nombor muncul dua kali.
+50, 45, 40, 35, ___|30|25|33|Tolak 5 setiap kali.
+2, 5, 8, 11, ___|14|13|15|Tambah 3 setiap kali.
+1, 4, 9, 16, ___|25|20|24|1×1, 2×2, 3×3, 4×4…
+64, 32, 16, 8, ___|4|6|2|Setiap nombor dibahagi 2.
+AB, CD, EF, ___|GH|FG|HI|Pasangan huruf berturutan.
+1, 2, 4, 7, 11, ___|16|15|14|Bezanya bertambah: +1, +2, +3, +4…
+5, 7, 10, 14, ___|19|18|20|Tambah 2, 3, 4, kemudian 5.
+81, 27, 9, 3, ___|1|0|2|Bahagi 3 setiap kali.
+🕐 🕑 🕒 🕓 ___|🕔|🕕|🕐|Jarum jam bergerak satu jam setiap kali.
+2, 6, 18, 54, ___|162|108|72|Darab 3 setiap kali.
+11, 22, 33, 44, ___|55|54|66|Digit kembar bertambah.
+1, 1, 2, 3, 5, 8, ___|13|11|12|Tambah dua nombor sebelumnya.
+3, 4, 6, 9, 13, ___|18|17|16|Tambah 1, 2, 3, 4, kemudian 5.
+100, 81, 64, 49, ___|36|40|25|10×10, 9×9, 8×8…
+A1, B2, C3, D4, ___|E5|E4|F5|Huruf dan nombor bergerak bersama.
+2, 3, 5, 7, 11, ___|13|12|15|Nombor perdana: hanya boleh dibahagi dengan 1 dan dirinya.
+1, 8, 27, 64, ___|125|100|81|1×1×1, 2×2×2, 3×3×3…
+0.5, 1, 1.5, 2, ___|2.5|3|2.1|Tambah setengah setiap kali.
+1000, 100, 10, ___|1|0|5|Bahagi 10 setiap kali.
+J, F, M, A, M, J, ___|J|A|O|Huruf pertama nama bulan: Januari, Februari…
+3, 5, 9, 17, ___|33|25|31|Darab 2, kemudian tolak 1.
+10, 9, 7, 4, ___|0|1|2|Tolak 1, 2, 3, kemudian 4.
+1, 3, 6, 10, 15, ___|21|20|18|Tambah 2, 3, 4, 5, kemudian 6.
+99, 88, 77, 66, ___|55|56|44|Tolak 11 setiap kali.
+4, 9, 19, 39, ___|79|78|59|Darab 2, kemudian tambah 1.
+Z1, X3, V5, T7, ___|R9|S9|R8|Huruf mundur dua, nombor tambah dua.
+1/2, 1/4, 1/8, ___|1/16|1/10|1/12|Penyebutnya digandakan.
+1, 2, 6, 24, ___|120|48|96|Darab 2, 3, 4, kemudian 5.
+121, 144, 169, ___|196|180|189|11×11, 12×12, 13×13…
+3, 9, 27, 81, ___|243|162|324|Darab 3 setiap kali.
+2, 3, 5, 8, 12, 17, ___|23|22|21|Bezanya bertambah 1 setiap kali.`.split("\n"),
+mt: `Yang manakah tidak sama kumpulan: epal, pisang, lobak merah, mangga?|Lobak merah|Pisang|Mangga|Tiga daripadanya buah.
+Semua burung ada sayap. Pipit ialah burung. Jadi pipit…|ada sayap|ada sirip|ada belalai|Apa yang semua burung ada?
+Yang manakah tidak sama kumpulan: kereta, bas, kapal terbang, basikal?|Kapal terbang|Bas|Basikal|Satu daripadanya bergerak di udara.
+Kalau hari ini Isnin, esok ialah hari…|Selasa|Ahad|Rabu|Hari selepas Isnin.
+Ali lebih tinggi daripada Abu. Siapa lebih rendah?|Abu|Ali|Sama tinggi|Baca ayat itu sekali lagi.
+Ais dimasukkan ke dalam air panas. Apa akan berlaku?|Ais cair|Ais membesar|Air membeku|Haba mencairkan ais.
+Yang manakah tidak sama kumpulan: kucing, anjing, ikan emas, arnab?|Ikan emas|Kucing|Arnab|Satu daripadanya hidup dalam air.
+Kalau lampu isyarat merah, kereta mesti…|berhenti|bergerak laju|membunyikan hon|Merah bermaksud tunggu.
+Mira lahir sebelum adiknya. Siapa lebih tua?|Mira|Adiknya|Tidak dapat ditentukan|Yang lahir dahulu lebih tua.
+Langit gelap dan berawan tebal. Apa yang mungkin berlaku?|Hujan turun|Salji turun|Matahari terik|Awan tebal membawa air.
+Ali lebih tinggi daripada Abu. Abu lebih tinggi daripada Chong. Siapa paling rendah?|Chong|Ali|Abu|Susun mereka dari tinggi ke rendah.
+Semua bunga di taman itu merah. Ros ini dipetik dari taman itu. Ros ini berwarna…|merah|kuning|putih|Apa warna semua bunga di taman itu?
+Yang manakah tidak sama kumpulan: segi tiga, bulatan, kubus, segi empat sama?|Kubus|Bulatan|Segi tiga|Satu daripadanya bentuk 3D.
+Pensel lebih panjang daripada pemadam. Pembaris lebih panjang daripada pensel. Yang paling panjang ialah…|pembaris|pensel|pemadam|Bandingkan satu demi satu.
+Jika semalam hari Jumaat, hari ini ialah hari…|Sabtu|Khamis|Ahad|Hari selepas Jumaat.
+Siti ada lebih banyak guli daripada Ravi. Ravi ada lebih banyak guli daripada Lim. Siapa paling banyak?|Siti|Ravi|Lim|Susun dari banyak ke sedikit.
+Pasangan manakah sama seperti "pena : menulis"?|gunting : memotong|buku : rak|kasut : merah|Pena digunakan untuk menulis.
+Pokok bunga disimpan dalam almari gelap selama seminggu. Daunnya mungkin…|menjadi pucat|menjadi lebih hijau|berbunga banyak|Tumbuhan memerlukan cahaya.
+Yang manakah tidak sama kumpulan: Johor, Pahang, Kuala Lumpur, Kedah?|Kuala Lumpur|Johor|Kedah|Satu daripadanya Wilayah Persekutuan.
+Lima ekor burung hinggap di dahan. Dua ekor terbang pergi. Berapa ekor tinggal?|3|5|2|5 tolak 2.
+"Doktor : hospital" sama seperti "guru : ___"|sekolah|buku|murid|Di mana guru bekerja?
+Sekarang pukul 3:00 petang. Dua jam lagi pukul…|5:00 petang|1:00 petang|4:00 petang|Tambah 2 jam.
+Ada pintu merah, biru dan hijau. Hadiah bukan di pintu merah dan bukan di pintu hijau. Hadiah di pintu…|biru|merah|hijau|Buang pilihan yang salah.
+Semua murid kelas 3A memakai lencana. Amin tidak memakai lencana. Jadi Amin…|bukan murid kelas 3A|murid kelas 3A|ketua kelas 3A|Jika semua murid 3A memakainya…
+"Panas : sejuk" sama seperti "siang : ___"|malam|pagi|matahari|Cari lawan perkataan.
+Yang manakah tidak sama kumpulan: 2, 4, 7, 8?|7|2|8|Tiga daripadanya nombor genap.
+Dalam satu barisan, Ali di depan Bala. Chen di belakang Bala. Siapa di tengah?|Bala|Ali|Chen|Cuba lukis barisan itu.
+Semua kucing suka ikan. Tompok seekor kucing. Maka…|Tompok suka ikan|Tompok tidak suka ikan|semua ikan suka Tompok|Gunakan ayat pertama.
+Baju basah dijemur di bawah matahari. Kenapa ia menjadi kering?|Air menyejat|Air membeku|Baju menyerap air|Haba menukar air menjadi wap.
+"Kaki : kasut" sama seperti "tangan : ___"|sarung tangan|topi|stoking|Apa yang dipakai di tangan?
+Amir 2 tahun lebih tua daripada Badrul. Badrul berumur 9 tahun. Umur Amir…|11 tahun|7 tahun|9 tahun|Tambah 2.
+Jika A lebih besar daripada B, dan B lebih besar daripada C, maka…|A lebih besar daripada C|C lebih besar daripada A|A sama dengan C|Susun A, B dan C.
+Paus ialah mamalia. Semua mamalia menyusukan anak. Jadi paus…|menyusukan anak|bertelur di pasir|bernafas dengan insang|Gunakan kedua-dua ayat.
+Empat sahabat duduk mengelilingi meja bulat. Berapa orang jiran sebelah bagi setiap orang?|2|1|3|Seorang di kiri, seorang di kanan.
+Yang manakah tidak sama kumpulan: Utarid, Marikh, Bulan, Musytari?|Bulan|Marikh|Musytari|Tiga daripadanya planet.
+Jika hari ini Rabu, 10 hari lagi ialah hari…|Sabtu|Jumaat|Ahad|7 hari lagi Rabu semula, kemudian tambah 3 hari.
+Ali, Ben dan Chan suka warna berbeza: merah, biru dan hijau. Ali suka merah. Ben tidak suka hijau. Chan suka…|hijau|biru|merah|Ali merah, Ben bukan hijau.
+"Pokok : hutan" sama seperti "bintang : ___"|galaksi|bulan|malam|Banyak bintang berkumpul membentuk…
+Kotak lebih berat daripada beg. Beg lebih berat daripada bola. Bola lebih berat daripada buku. Yang paling ringan ialah…|buku|bola|beg|Susun dari berat ke ringan.
+"Semua ayam ialah burung." Yang manakah pasti benar?|Ada burung yang ialah ayam|Semua burung ialah ayam|Tiada burung ialah ayam|Ayam sebahagian daripada kumpulan burung.
+Ali ialah abang kepada Siti. Siti ialah ibu kepada Danial. Ali ialah ___ Danial.|bapa saudara|datuk|abang|Ali adik-beradik dengan ibu Danial.
+3 ekor kucing menangkap 3 ekor tikus dalam 3 minit. Seekor kucing menangkap seekor tikus dalam…|3 minit|1 minit|9 minit|Semua kucing menangkap tikus pada masa yang sama.
+Dalam kod rahsia, KUCING ditulis LVDJOH. Bagaimana ARNAB ditulis?|BSOBC|BSNBC|ZQMZA|Setiap huruf diganti dengan huruf selepasnya.
+Lima murid berbaris. Dina berada betul-betul di tengah. Berapa murid di depan Dina?|2|3|1|Lima orang, satu di tengah.
+Jika semua A ialah B, dan semua B ialah C, maka…|semua A ialah C|semua C ialah A|tiada A ialah C|Bayangkan bulatan di dalam bulatan.
+Yang manakah tidak sama kumpulan: 9, 16, 25, 30?|30|16|25|Tiga daripadanya nombor kuasa dua.
+Seorang petani ada 17 ekor kambing. Semua kecuali 9 ekor lari. Berapa ekor tinggal?|9|8|17|Baca "semua kecuali 9" dengan teliti.
+Jam menunjukkan pukul 9:00. Berapakah sudut antara jarum jam dengan jarum minit?|90°|45°|180°|Seperti huruf L.
+Ahmad lebih laju daripada Bob tetapi lebih perlahan daripada Chan. Siapa paling laju?|Chan|Ahmad|Bob|Susun mereka dari laju ke perlahan.
+Berapa kali digit 9 muncul dalam nombor 1 hingga 100?|20|10|19|Kira 9, 19, …, 89, kemudian 90 hingga 99.`.split("\n"),
+sn: `12 biji kuih dibahagi sama banyak kepada 4 orang. Setiap orang dapat…|3|4|8|12 ÷ 4.
+Ada 3 ekor ayam dan 2 ekor kambing. Jumlah kaki semuanya ialah…|14|10|12|Ayam 2 kaki, kambing 4 kaki.
+Adik ada 5 biji gula-gula. Ibu beri 3 biji lagi. Berapa semuanya?|8|2|15|Tambah.
+Ada 10 orang murid. 4 orang pulang. Berapa orang tinggal?|6|14|5|Tolak.
+Sebuah basikal ada 2 roda. Berapa roda pada 3 buah basikal?|6|5|4|2 + 2 + 2.
+Ali tidur pukul 9 malam dan bangun pukul 6 pagi. Berapa jam dia tidur?|9 jam|6 jam|15 jam|Kira dari 9 malam hingga 6 pagi.
+Sepasang kasut ada 2 kasut. Lima pasang ada…|10 kasut|5 kasut|7 kasut|5 × 2.
+Sebatang pensel berharga RM1. Berapa harga 4 batang?|RM4|RM5|RM1|4 × RM1.
+Seekor labah-labah ada 8 kaki. Dua ekor ada…|16 kaki|10 kaki|8 kaki|8 + 8.
+20 biji guli dibahagi dua sama banyak. Setiap bahagian ada…|10|20|5|Separuh daripada 20.
+Kamal ada RM10. Dia membeli buku berharga RM6. Baki wangnya…|RM4|RM16|RM6|10 − 6.
+Satu kotak ada 6 biji telur. Berapa biji telur dalam 5 kotak?|30|11|25|5 × 6.
+Kelas bermula pukul 8:00 pagi. Ahmad perlu 25 minit berjalan ke sekolah. Paling lewat dia bertolak pukul…|7:35 pagi|7:45 pagi|8:25 pagi|Tolak 25 minit daripada 8:00.
+Seutas tali 20 m dipotong kepada 4 bahagian sama panjang. Setiap bahagian…|5 m|4 m|16 m|20 ÷ 4.
+Siti membaca 5 muka surat sehari. Berapa hari untuk membaca 35 muka surat?|7|5|30|35 ÷ 5.
+Sebuah van boleh membawa 8 orang. Berapa buah van diperlukan untuk 30 orang murid?|4|3|5|3 buah van hanya muat 24 orang.
+Sebiji epal berharga 50 sen. Berapa biji boleh dibeli dengan RM2?|4|2|5|RM2 = 200 sen.
+Ada 4 baris kerusi. Setiap baris ada 7 kerusi. Jumlah kerusi…|28|11|24|4 × 7.
+Ayah membeli 3 tin biskut. Setiap tin RM5. Dia membayar RM20. Bakinya…|RM5|RM15|RM2|Cari jumlah harga dahulu.
+Mei Ling ada 15 keping setem. Dia memberi 1/3 kepada adiknya. Berapa keping diberi?|5|3|10|15 ÷ 3.
+Sebuah padang segi empat sama, setiap sisi 10 m. Panjang pagar di sekelilingnya…|40 m|20 m|100 m|Perimeter = 4 sisi.
+Kereta api bertolak pukul 10:45 pagi dan tiba pukul 1:15 petang. Tempoh perjalanan…|2 jam 30 minit|3 jam 30 minit|2 jam 15 minit|Kira dari 10:45 hingga 1:15.
+Sebotol air 1.5 liter dituang ke dalam cawan 250 ml. Berapa cawan penuh?|6|5|4|1.5 liter = 1500 ml.
+Tiga sahabat berkongsi RM27 sama banyak. Setiap orang dapat…|RM9|RM8|RM24|27 ÷ 3.
+Jamal lahir pada tahun 2015. Berapakah umurnya pada tahun 2026?|11 tahun|10 tahun|12 tahun|2026 − 2015.
+Kebun ada 6 baris pokok cili. Setiap baris 9 pokok. 4 pokok mati. Berapa pokok tinggal?|50|54|58|Kira 6 × 9 dahulu.
+Dalam beg ada 3 bola merah dan 5 bola biru. Pecahan bola merah ialah…|3/8|3/5|5/8|Bola merah dibahagi jumlah semua bola.
+Sebiji kek dipotong kepada 8 bahagian. 3 bahagian dimakan. Berapa bahagian tinggal?|5|3|11|8 − 3.
+Ah Kow menyimpan RM3 setiap minggu. Berapa simpanannya selepas 12 minggu?|RM36|RM15|RM33|12 × 3.
+Ada 23 orang murid. Setiap meja muat 4 orang. Berapa meja diperlukan?|6|5|7|5 meja hanya muat 20 orang.
+Harga asal kasut RM80. Diskaun 25%. Harga baharu…|RM60|RM55|RM20|25% daripada 80 ialah 20.
+Sebuah kereta bergerak 60 km sejam. Berapa jauh dalam 2 jam 30 minit?|150 km|120 km|180 km|60 + 60 + 30.
+Sebuah segi empat tepat panjangnya 8 cm dan lebarnya 5 cm. Luasnya…|40 cm²|26 cm²|13 cm²|Panjang × lebar.
+3 batang pen berharga RM4.50. Berapa harga 5 batang?|RM7.50|RM6.00|RM9.00|Cari harga sebatang dahulu.
+Sebuah kolam diisi 20 liter air setiap minit. Berapa minit untuk mengisi 300 liter?|15|30|10|300 ÷ 20.
+Purata markah Ali, Abu dan Ah Meng ialah 70. Jumlah markah mereka…|210|70|140|Purata × bilangan orang.
+Sebuah kedai dibuka dari 9:30 pagi hingga 6:00 petang. Berapa lama ia dibuka?|8 jam 30 minit|8 jam|9 jam 30 minit|Kira hingga 12 tengah hari, kemudian tambah 6 jam.
+Nisbah murid lelaki kepada perempuan ialah 2 : 3. Ada 10 murid lelaki. Berapa murid perempuan?|15|12|20|Setiap 2 lelaki ada 3 perempuan.
+Seekor siput memanjat 3 m pada waktu siang dan tergelincir 2 m pada waktu malam. Berapa hari untuk sampai ke puncak dinding 5 m?|3 hari|5 hari|4 hari|Pada hari terakhir ia sampai sebelum malam.
+Sekotak ada 24 biji oren. 1/4 daripadanya rosak. Berapa biji elok?|18|6|20|1/4 daripada 24 ialah 6.
+5 orang pekerja menyiapkan pagar dalam 6 hari. Berapa hari jika 10 orang pekerja?|3 hari|12 hari|6 hari|Lebih ramai pekerja, lebih cepat siap.
+Di ladang ada ayam dan kambing: 10 kepala dan 28 kaki. Berapa ekor kambing?|4|6|5|Andaikan semuanya ayam dahulu: 20 kaki.
+Harga baju naik daripada RM40 kepada RM50. Peratus kenaikan…|25%|10%|20%|Kenaikan RM10 daripada RM40.
+Sebuah jam lambat 5 minit setiap jam. Selepas 6 jam, jam itu lambat…|30 minit|11 minit|6 minit|6 × 5.
+Isi padu kotak berukuran 4 cm × 3 cm × 2 cm ialah…|24 cm³|9 cm³|12 cm³|Panjang × lebar × tinggi.
+Guli Ali dua kali ganda guli Bala. Jumlah guli mereka 36. Berapa guli Ali?|24|12|18|Bala 1 bahagian, Ali 2 bahagian.
+4 orang bersalam. Setiap orang bersalam sekali dengan setiap orang lain. Berapa kali salam?|6|4|8|Senaraikan pasangan: AB, AC, AD…
+Sebiji tembikai dibeli dengan harga RM12 dan dijual RM15. Untungnya…|RM3|RM27|RM12|Harga jual − harga beli.
+Bas bertolak setiap 15 minit bermula 7:00 pagi. Bas keempat bertolak pukul…|7:45 pagi|8:00 pagi|7:30 pagi|7:00 pagi ialah bas pertama.
+Sehelai kertas dilipat dua, kemudian dilipat dua lagi, kemudian dua lagi. Berapa lapis kertas?|8|6|4|Setiap lipatan menggandakan lapisan.`.split("\n")
+},
+teka: {
+bm: `Apa benda ada kaki tetapi tidak boleh berjalan?|Meja|Kasut|Kereta|Ada di dapur dan di kelas.
+Apa benda makin diambil, makin besar?|Lubang|Batu|Bola|Fikir tentang menggali tanah.
+Apa benda ada gigi tetapi tidak boleh menggigit?|Sikat|Pisau|Buku|Digunakan untuk rambut.
+Apa benda ada muka dan dua jarum tetapi tiada mata?|Jam|Cermin|Bantal|Ia menunjukkan waktu.
+Apa benda ada leher tetapi tiada kepala?|Botol|Ular|Pokok|Kita minum daripadanya.
+Apa benda ada mata tetapi tidak dapat melihat?|Jarum|Kucing|Kamera|Benang dimasukkan ke dalam matanya.
+Apa benda putih di luar, kuning di dalam?|Telur|Pisang|Jagung|Ayam menghasilkannya.
+Apa benda kita pecahkan dahulu sebelum menggunakannya?|Telur mentah|Pensel|Kerusi|Ada kuning di dalamnya.
+Apa benda bila basah, ia mengeringkan kita?|Tuala|Span|Kipas|Digunakan selepas mandi.
+Apa benda ada daun tetapi bukan tumbuhan?|Pintu|Batu|Cawan|Kita membukanya untuk masuk rumah.
+Apa benda ada kaki satu, kepala bulat dan dibuka bila hujan?|Payung|Topi|Kipas|Kita membawanya bila hujan.
+Apa benda tinggi semasa muda, pendek semasa tua?|Lilin|Pokok|Orang|Ia menyala dan cair.
+Apa benda boleh terbang tanpa sayap?|Layang-layang|Burung|Rama-rama|Ia perlukan tali dan angin.
+Apa benda ada sayap tetapi tidak bernyawa?|Kapal terbang|Ayam|Lebah|Ia membawa penumpang.
+Apa benda makin panas, makin cepat ia hilang?|Ais|Batu|Besi|Ia cair.
+Apa benda ada bantal tetapi tidak pernah tidur?|Sofa|Bayi|Kucing|Tempat duduk di ruang tamu.
+Apa benda dibeli untuk makan tetapi tidak pernah dimakan?|Pinggan|Nasi|Roti|Makanan diletakkan di atasnya.
+Apa benda ada kepala dan ekor tetapi tiada badan?|Duit syiling|Ular|Kucing|"Kepala atau ekor?" bila dilambung.
+Apa benda bulat, berlubang di tengah dan boleh dimakan?|Donat|Bola|Roda|Biasanya bersalut gula.
+Apa benda kecil, berkepala merah dan mengeluarkan api bila digosok?|Mancis|Lilin|Pensel|Hati-hati, jangan main api!
+Apa benda naik tetapi tidak pernah turun?|Umur|Belon|Lif|Setiap tahun ia bertambah.
+Apa benda makin dibasuh, makin kotor?|Air|Pinggan|Baju|Benda yang digunakan untuk membasuh.
+Apa benda yang kita boleh pegang dengan tangan kiri tetapi tidak dengan tangan kanan?|Siku kanan|Pensel|Bola|Cuba sendiri dengan tangan kamu.
+Apa benda ada mulut besar tetapi tidak makan?|Gua|Buaya|Ikan paus|Kelawar tinggal di dalamnya.
+Apa benda penuh lubang tetapi masih boleh menyimpan air?|Span|Baldi|Cawan|Digunakan untuk mencuci.
+Apa benda penuh lubang tetapi kuat menangkap?|Jala|Baldi|Kotak|Nelayan menggunakannya.
+Apa benda berbunyi bila dipukul tetapi tidak menangis?|Gendang|Bayi|Kucing|Ia alat muzik.
+Apa benda ada dua mata tajam dan dua lubang untuk jari?|Gunting|Pisau|Cermin mata|Untuk memotong kertas.
+Apa benda ada huruf tetapi tidak boleh membaca?|Papan kekunci|Guru|Murid|Kita menaip padanya.
+Apa benda naik dan turun tetapi tidak bergerak?|Tangga|Lif|Buaian|Kita memijaknya.
+Apa benda berjalan tetapi tiada kaki?|Jam|Kereta|Ikan|Kita kata "jam sedang berjalan".
+Apa benda boleh mengelilingi dunia tetapi kekal di satu sudut?|Setem|Kapal|Kapal terbang|Ia dilekatkan pada sampul surat.
+Apa benda yang kita lihat tetapi tidak boleh kita sentuh?|Bayang-bayang|Buku|Kerusi|Ia mengikut kita ketika ada cahaya.
+Apa benda kalau disebut namanya, ia terus hilang?|Senyap|Angin|Bayang|Jangan bercakap!
+Apa benda hitam bila dibeli, merah bila digunakan, kelabu bila dibuang?|Arang|Kayu|Batu|Digunakan untuk memanggang.
+Apa benda yang boleh kita pegang tanpa menyentuhnya?|Janji|Bola|Cawan|Kita "pegang janji".
+Apa benda bila kamu ada, kamu mahu kongsi, tetapi bila dikongsi ia hilang?|Rahsia|Makanan|Duit|Jangan beritahu sesiapa!
+Apa benda yang sangat ringan, tetapi kamu tidak boleh menahannya lama?|Nafas|Kapas|Bulu|Cuba tahan sekarang!
+Apa benda selalu di hadapan kita tetapi tidak dapat dilihat?|Masa depan|Hidung|Cermin|Ia belum berlaku lagi.
+Apa benda makin banyak, makin kita tidak nampak?|Gelap|Cahaya|Air|Waktu malam tanpa lampu.
+Apa benda kalau diberi makan ia hidup, kalau diberi minum ia mati?|Api|Pokok|Ikan|Air memadamkannya.
+Apa benda kita boleh dengar tetapi tidak boleh dilihat, dan ia menjawab bila kita bercakap?|Gema|Radio|Kawan|Menjeritlah di dalam gua.
+Apa benda tiada kaki, tiada tangan, tetapi boleh membuka pintu?|Angin|Kucing|Tikus|Ia bertiup.
+Apa benda bila dimasukkan ke dalam peti sejuk beku, ia menjadi keras?|Air|Batu|Besi|Ia bertukar menjadi ais.
+Apa benda ada banyak muka surat dan menerangkan maksud perkataan?|Kamus|Komik|Akhbar|Cari maksud perkataan di sini.
+Apa benda ada banyak gigi tetapi digunakan untuk memotong kayu?|Gergaji|Sikat|Buaya|Tukang kayu menggunakannya.
+Apa benda ada enam sisi bertitik dan dilambung dalam permainan?|Dadu|Bola|Buku|Digunakan dalam permainan ular tangga.
+Apa benda yang ada banyak kunci tetapi tiada pintu, dan ia boleh dimainkan?|Piano|Rumah|Kereta|Ia alat muzik.
+Apa benda boleh patah walaupun tidak pernah disentuh?|Hati|Pensel|Ranting|Bila sangat sedih, kita kata "patah ___".
+Pagi berkaki empat, tengah hari berkaki dua, petang berkaki tiga. Siapakah dia?|Manusia|Kerusi|Kucing|Bayi merangkak, orang tua bertongkat.`.split("\n"),
+mt: `Rumahnya dibawa ke mana-mana sahaja. Siapa dia?|Siput|Arnab|Burung|Ia bergerak sangat perlahan.
+Apa yang selalu jatuh tetapi tidak pernah sakit?|Hujan|Batu|Kelapa|Ia turun dari langit.
+Aku ada belalai panjang dan telinga besar. Siapa aku?|Gajah|Zirafah|Badak sumbu|Haiwan darat terbesar.
+Aku berbelang hitam putih dan rupaku seperti kuda. Siapa aku?|Zebra|Panda|Harimau|Aku hidup di Afrika.
+Aku bangun sebelum matahari dan berkokok kuat. Siapa aku?|Ayam jantan|Itik|Kucing|Kukuruyuk!
+Aku muncul selepas hujan dengan tujuh warna di langit. Siapa aku?|Pelangi|Awan|Bintang|Merah, jingga, kuning…
+Aku tidur pada waktu siang, terbang pada waktu malam dan tergantung terbalik. Siapa aku?|Kelawar|Burung hantu|Rama-rama|Aku tinggal dalam gua.
+Leherku paling panjang antara semua haiwan. Siapa aku?|Zirafah|Unta|Angsa|Aku makan daun pokok yang tinggi.
+Aku melompat-lompat dan membawa anak dalam kantung. Siapa aku?|Kanggaru|Katak|Arnab|Aku berasal dari Australia.
+Aku bersinar pada waktu siang dan memberi cahaya kepada bumi. Siapa aku?|Matahari|Bulan|Bintang|Jangan pandang aku terus!
+Aku kecil, membuat madu dan boleh menyengat. Siapa aku?|Lebah|Semut|Nyamuk|Bzzz…
+Aku putih, lembut, terapung di langit dan boleh menjadi hujan. Siapa aku?|Awan|Kapas|Asap|Lihat ke langit.
+Aku kecil, melekat di dinding dan ekorku boleh putus bila diserang. Siapa aku?|Cicak|Katak|Labah-labah|Aku suka makan nyamuk.
+Aku berubah daripada ulat menjadi serangga bersayap cantik. Siapa aku?|Rama-rama|Lebah|Pepatung|Aku melalui kepompong.
+Aku raja rimba dengan bulu tengkuk yang lebat. Siapa aku?|Singa|Harimau|Beruang|Ngaumanku sangat kuat!
+Aku ada paruh, membina sarang di pokok dan bertelur. Siapa aku?|Burung|Tupai|Monyet|Aku boleh terbang.
+Aku tumbuh daripada biji benih. Aku ada akar, batang dan daun. Siapa aku?|Pokok|Batu|Cendawan|Aku perlukan air dan cahaya matahari.
+Aku bulat dan bercahaya pada waktu malam. Kadang-kadang aku berbentuk sabit. Siapa aku?|Bulan|Matahari|Lampu|Rupaku berubah setiap malam.
+Aku boleh menukar warna kulit untuk menyorok. Siapa aku?|Sumpah-sumpah|Ular|Kura-kura|Nama lainku bunglon.
+Airku masin, ombakku besar, aku luas dan biru. Siapa aku?|Laut|Sungai|Tasik|Ikan jerung tinggal di sini.
+Aku hidup di air tetapi bukan ikan. Aku bernafas dengan paru-paru dan memancutkan air. Siapa aku?|Ikan paus|Jerung|Sotong|Aku mamalia terbesar di dunia.
+Aku ada lapan lengan dan boleh memancutkan dakwat. Siapa aku?|Sotong kurita|Ketam|Obor-obor|Aku hidup di dasar laut.
+Kakiku sangat banyak dan aku menggulung badan bila disentuh. Siapa aku?|Ulat gonggok|Ular|Lipan|Nama lainku "ulat seribu".
+Aku tidak berkaki tetapi boleh menjalar, dan aku menyalin kulit. Siapa aku?|Ular|Cacing|Siput|Sebahagian daripada kami berbisa.
+Aku mengalir dari gunung ke laut dan ada hulu serta muara. Siapa aku?|Sungai|Hujan|Embun|Sampan dan perahu belayar di atasku.
+Aku berbelang jingga dan hitam, dan menjadi lambang Malaysia. Siapa aku?|Harimau Malaya|Singa|Kucing|Lihat Jata Negara.
+Aku menggoncang bumi dan boleh merobohkan bangunan. Apakah aku?|Gempa bumi|Ribut|Banjir|Aku berlaku di bawah tanah.
+Aku besar dan sejuk, terapung di laut, dan kapal Titanic melanggar aku. Apakah aku?|Bongkah ais|Pulau|Ikan paus|Kebanyakan aku tersembunyi di bawah air.
+Cangkerangku keras, aku hidup lama dan bertelur di pantai. Siapa aku?|Penyu|Ketam|Siput|Pantai Terengganu terkenal dengan aku.
+Aku serangga yang bercahaya kelip-kelip pada waktu malam. Siapa aku?|Kelip-kelip|Bintang|Kelawar|Namaku sama dengan caraku bercahaya.
+Gigiku tajam, kulitku bersisik dan aku menunggu mangsa di sungai. Siapa aku?|Buaya|Ikan keli|Biawak|"Air mata ___" ialah peribahasa.
+Bulu badanku hitam putih, aku makan buluh dan berasal dari China. Siapa aku?|Panda|Zebra|Lembu|Aku makan buluh sepanjang hari.
+Aku tinggi menjulang dan puncakku diselimuti awan. Kinabalu salah satu daripadaku. Apakah aku?|Gunung|Bukit|Pulau|Pendaki suka mendakiku.
+Aku terbang dan berdengung, dan aku menghisap darah. Siapa aku?|Nyamuk|Lalat|Kelawar|Aku boleh membawa denggi.
+Aku butiran putih dan sejuk yang turun dari langit di negara empat musim. Apakah aku?|Salji|Hujan|Embun|Orang membina patung daripadaku.
+Aku boleh berjalan jauh di padang pasir tanpa minum air dalam masa lama. Aku ada bonggol. Siapa aku?|Unta|Kuda|Gajah|Aku dipanggil "kapal padang pasir".
+Cahayaku sangat terang dan laju ketika ribut. Selepas aku, datanglah guruh. Apakah aku?|Kilat|Pelangi|Bintang|Tutup telinga selepas melihat aku!
+Aku membuat rumah daripada benang sutera dan menangkap serangga di dalamnya. Siapa aku?|Labah-labah|Ulat sutera|Lebah|Rumahku dipanggil sarang.
+Aku bergulung dari laut dan menghempas pantai. Apakah aku?|Ombak|Pasir|Batu|Peluncur suka menunggang aku.
+Aku lembut seperti kapas dan dicukur daripada kambing biri-biri. Apakah aku?|Bulu|Susu|Tanduk|Aku dijadikan baju sejuk.
+Aku berkelip di langit malam. Sebenarnya aku matahari yang sangat jauh. Apakah aku?|Bintang|Bulan|Kapal terbang|Kita tidak dapat mengira semuanya.
+Aku serangga yang menyamar seperti ranting kayu. Siapa aku?|Belalang ranting|Cicak|Ulat|Namaku ada perkataan "ranting".
+Aku burung yang tidak boleh terbang tetapi pantas berenang di kawasan sejuk. Siapa aku?|Penguin|Burung unta|Itik|Aku seperti memakai sut hitam putih.
+Aku memberi oksigen, menyerap karbon dioksida dan menjadi rumah banyak haiwan. Apakah aku?|Hutan|Gurun|Jalan raya|Pokok-pokok tumbuh rapat di sini.
+Aku lahir sebagai berudu yang berekor. Bila besar, ekorku hilang. Siapa aku?|Katak|Ikan|Cicak|Aku boleh hidup di air dan di darat.
+Aku tidak berwarna dan tidak dapat dilihat, tetapi kamu perlukan aku untuk bernafas. Apakah aku?|Udara|Air|Cahaya|Tarik nafas dalam-dalam.
+Aku haiwan paling laju di darat dan badanku bertompok. Siapa aku?|Cheetah|Kuda|Kura-kura|Aku boleh berlari lebih 100 km sejam.
+Selepas gempa bumi di dasar laut, aku datang sebagai ombak besar ke pantai. Apakah aku?|Tsunami|Banjir kilat|Taufan|Aku melanda beberapa negara pada tahun 2004.
+Aku tidur sepanjang musim sejuk di dalam gua dan suka makan madu. Siapa aku?|Beruang|Kelawar|Arnab|Buluku tebal.
+Aku tumbuhan yang memanjat dengan membelit pagar atau kayu. Apakah aku?|Pokok menjalar|Lumut|Kaktus|Contohnya pokok kacang panjang.`.split("\n"),
+sn: `Ayah Ali ada tiga anak: Satu, Dua dan ___|Ali|Tiga|Empat|Baca semula ayat pertama.
+Perkataan apa yang tetap sama bila dibaca dari belakang?|katak|kucing|ayam|Eja dari kanan ke kiri.
+Aku nombor. Bila aku diterbalikkan, aku menjadi 9. Siapa aku?|6|8|3|Pusingkan kertas.
+Huruf apakah yang berada di tengah-tengah perkataan KUALA?|A|U|L|Ada 5 huruf; cari huruf ketiga.
+Aku nombor selepas 6 dan sebelum 8. Aku juga bilangan hari dalam seminggu. Siapa aku?|7|5|9|Isnin hingga Ahad.
+Ada 3 biji epal. Kamu ambil 2 biji. Berapa biji epal yang kamu ada?|2|1|3|Berapa biji yang kamu ambil?
+Berapa huruf U dalam perkataan BUKU?|2|1|3|Kira dengan teliti.
+Perkataan TIGA ada berapa huruf?|4|3|5|Kira hurufnya, bukan maksudnya.
+Perkataan apakah yang dieja "salah" dalam setiap kamus?|salah|betul|kamus|Baca soalan perlahan-lahan.
+Aku nombor. Jika ditambah 5, aku menjadi 12. Siapa aku?|7|17|5|12 − 5.
+Ada 5 jari pada setiap tangan. Berapa jari pada 10 tangan?|50|100|20|10 × 5.
+Berapa bulan dalam setahun yang ada 28 hari?|12|1|2|Setiap bulan ada sekurang-kurangnya 28 hari.
+Huruf apakah paling banyak dalam perkataan KELAPA?|A|K|L|Kira satu demi satu.
+Aku nombor dua digit. Kedua-dua digitku sama dan jumlahnya 8. Siapa aku?|44|26|88|4 + 4.
+Sekarang pukul 11 pagi. Tiga jam lagi pukul…|2 petang|1 petang|3 petang|Selepas 12 tengah hari, kira semula dari 1.
+Susun semula huruf U, K, B, U menjadi benda di dalam beg sekolah.|BUKU|KUBU|BUUK|Ia ada muka surat.
+Separuh daripadaku ialah 9. Siapa aku?|18|9|4.5|Gandakan 9.
+Bulan apakah yang paling pendek?|Februari|Jun|November|Ia ada 28 atau 29 hari.
+Gabungkan "mata" dan "hari". Apakah yang kamu dapat?|matahari|harimata|mata air|Ia bersinar di langit.
+Apa yang lebih berat: 1 kg kapas atau 1 kg besi?|Sama berat|Besi|Kapas|Lihat jisimnya.
+Seekor ayam bertelur sebiji sehari. Berapa biji telur daripada 3 ekor ayam dalam 3 hari?|9|3|6|3 × 3.
+Seorang lelaki ada 5 anak perempuan. Setiap anak perempuan ada seorang abang. Berapa anaknya semua?|6|10|11|Abang itu sama bagi semua.
+Aku nombor dua digit. Digit pertamaku 1. Bila digitku diterbalikkan, nilaiku bertambah 9. Siapa aku?|12|21|19|Cuba terbalikkan setiap pilihan.
+Berapa kali kamu boleh menolak 5 daripada 25?|Sekali|5 kali|20 kali|Selepas sekali, ia bukan 25 lagi.
+Gabungkan "kaki" dan "tangan". Perkataan baharu itu bermaksud…|pekerja|tangan dan kaki|sarung tangan|"Kakitangan pejabat".
+Jumlah semua bucu bagi sebuah segi tiga, sebuah segi empat sama dan sebuah bulatan ialah…|7|11|8|3 + 4 + 0.
+Sebiji kek bulat dipotong dengan 2 potongan lurus. Paling banyak berapa keping?|4|2|3|Potong secara bersilang.
+Aku nombor dua digit. Hasil darab digitku 12 dan hasil tambahnya 7. Digit puluhku lebih besar. Siapa aku?|43|34|62|4 × 3 = 12 dan 4 + 3 = 7.
+Berapa hari dalam setahun yang bukan tahun lompat?|365|366|360|Tahun lompat ada sehari lebih.
+Jika 1 = A, 2 = B, 3 = C dan seterusnya, apakah 2-21-11-21?|BUKU|BAKU|BUKA|Huruf ke-21 ialah U.
+Dua orang bapa dan dua orang anak memancing. Mereka dapat 3 ekor ikan, seekor seorang. Bagaimana?|Mereka datuk, bapa dan anak|Seekor ikan terlepas|Mereka berkongsi ikan|Ada orang yang ialah bapa dan anak sekali gus.
+Aku nombor tiga digit. Semua digitku sama dan jumlahnya 27. Siapa aku?|999|333|927|9 + 9 + 9.
+Jika semalam ialah hari selepas Rabu, hari ini ialah hari…|Jumaat|Khamis|Selasa|Hari selepas Rabu ialah Khamis.
+Berapa segi empat sama ada dalam grid 2 × 2?|5|4|6|Jangan lupa segi empat sama yang besar.
+Ada 6 biji telur dalam bakul. 6 orang masing-masing mengambil sebiji, tetapi masih ada sebiji dalam bakul. Bagaimana?|Orang terakhir mengambil bersama bakulnya|Ada telur ketujuh|Seorang tidak mengambil telur|Bakul itu dibawa juga.
+Aku nombor. Darab aku dengan 3, kemudian tolak 4, hasilnya 11. Siapa aku?|5|7|3|Kerja terbalik: 11 + 4, kemudian ÷ 3.
+Berapa huruf vokal dalam perkataan SEKOLAH?|3|2|4|Vokal ialah a, e, i, o, u.
+Hari jadi Amin jatuh pada 29 Februari. Berapa kali dia dapat menyambutnya dalam 8 tahun?|2|8|4|29 Februari hanya ada dalam tahun lompat.
+Jika kamu menulis nombor 1 hingga 20, berapa kali digit 1 ditulis?|12|11|10|Jangan lupa nombor 11 ada dua digit 1.
+Seorang pelari memotong pelari di tempat kedua. Dia kini berada di tempat…|kedua|pertama|ketiga|Dia mengambil tempat orang yang dipotongnya.
+Kamu masuk bilik gelap dengan sebatang mancis. Ada lilin, pelita dan dapur. Apa yang kamu nyalakan dahulu?|Mancis|Lilin|Pelita|Tanpanya, yang lain tidak boleh menyala.
+Berapa kali digit 0 ditulis dari 1 hingga 100?|11|10|9|10, 20, …, 90, dan 100.
+Ada seekor kucing di setiap sudut bilik. Setiap kucing nampak 3 ekor kucing lain. Berapa ekor kucing semuanya?|4|12|16|Bilik ada 4 sudut.
+Susun semula huruf K, H, R, I, A, M menjadi nama sebuah planet.|MARIKH|KAMIRH|HIKMAR|Planet merah.
+Jumlah umur ayah dan anak ialah 36 tahun. Ayah 30 tahun lebih tua. Berapakah umur anak?|3 tahun|6 tahun|33 tahun|(36 − 30) ÷ 2.
+Ahmad ada 3 orang kakak. Setiap kakak ada seorang adik lelaki. Berapa orang adik-beradik semuanya?|4|6|7|Adik lelaki itu ialah Ahmad sendiri.
+Aku ada bandar tetapi tiada rumah, ada sungai tetapi tiada air. Apakah aku?|Peta|Gambar|Buku|Digunakan untuk mencari jalan.
+Huruf seterusnya: S, D, T, E, L, E, T, ___|L|D|S|Huruf pertama nombor: Satu, Dua, Tiga…
+Satu nombor dibahagi 2, 3, 4 atau 5 sentiasa berbaki 1. Ia lebih besar daripada 1. Nombor terkecil itu ialah…|61|31|121|Cari gandaan sepunya terkecil 2, 3, 4, 5 dahulu.
+Berapa bulan dalam setahun yang ada 31 hari?|7|6|5|Kira guna buku jari: Januari, Mac, Mei…`.split("\n")
+}
+});
+
 /* ---------- Learning gates ---------- */
 const gateXs = [540, 1180, 2270, 3330, 4500, 5200];
 let level = null, quizGate = null, quizShown = 0;
@@ -2230,7 +2544,7 @@ function openQuiz(g) {
   const set = STAGE_BANK[level];         // levels without stage sets use the starter bank
   const text = set ? set[sub][node * 2 + Math.floor(n / 3)] : BANK[level][sub][diff][0];
   const [q, right, w1, w2, hint = "Baca soalan dan setiap jawapan sekali lagi."] = text.split("|");
-  $("qTitle").textContent = "Pintu Ilmu · " + SUBJECTS[sub];
+  $("qTitle").textContent = BONUS_SUBJECTS[level] ? "Bonus · " + BONUS_SUBJECTS[level][sub] : "Pintu Ilmu · " + SUBJECTS[sub];
   $("qText").textContent = q;
   $("qMsg").className = ""; $("qMsg").textContent = "Pilih satu jawapan.";
   $("qAnswers").replaceChildren(...shuffle([right, w1, w2]).map(text => {
